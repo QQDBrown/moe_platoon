@@ -169,12 +169,21 @@ export class PixelRenderer {
   }
 
   resize(viewWidth, viewHeight) {
-    const w = Math.max(320, viewWidth);
+    const w = Math.max(240, viewWidth);
     const h = Math.max(200, viewHeight);
     const aspect = w / h;
 
-    const targetH = PIXEL_PRESETS[this.presetIndex].height;
-    const targetW = Math.max(160, Math.round(targetH * aspect));
+    const presetH = PIXEL_PRESETS[this.presetIndex].height;
+    let targetW;
+    let targetH;
+    if (aspect < 0.85) {
+      // Portrait mobile phones: keep pixels 100% square without squishing horizontal FOV!
+      targetW = Math.max(168, Math.round(presetH * 0.78));
+      targetH = Math.max(200, Math.round(targetW / aspect));
+    } else {
+      targetH = presetH;
+      targetW = Math.max(160, Math.round(targetH * aspect));
+    }
 
     this.pixelWidth = targetW;
     this.pixelHeight = targetH;

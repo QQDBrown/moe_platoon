@@ -4,6 +4,8 @@ Zero-build 3D WebGL multi-game arcade hosted on GitHub Pages at **https://qqdbro
 
 ## Cabinets Online
 
+Both games support **Desktop (Mouse & Keyboard)** and **Mobile Touch Phones (Portrait & Landscape)** with custom on-screen virtual joysticks, tactile combat buttons, and responsive HUDs.
+
 ### CAB-01 — MOE PLATOON (`./games/moe-platoon/`)
 A zero-build 3D cel-shaded anime tank action game built with Three.js and native ES Modules, tuned to run smoothly across `POTATO | FAST | HIGH` quality tiers.
 - **5 Chibi Anime Commanders**: Alice (`Rapid Volley`), Momo (`Heavy HE Shell`), Kuroha (`Overdrive`), Yuki (`AP Rail Shot`), and unlockable Sora (`Seeker Salvo`).

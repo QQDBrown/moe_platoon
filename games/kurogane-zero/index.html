@@ -2,7 +2,10 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="theme-color" content="#070912" />
   <title>KUROGANE // ZERO — Pixelated 3D Techno-Samurai</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -76,6 +79,7 @@
         <span id="fps-badge" class="mini-pill">60 FPS</span>
         <button id="res-badge" class="mini-btn" title="Cycle Pixel Resolution ([ / ])">CRISP (270p)</button>
         <button id="btn-mute" class="mini-btn" title="Mute Audio (M)">SFX: ON [M]</button>
+        <button id="btn-pause" class="mini-btn" title="Pause Game (ESC / P)">II</button>
       </div>
     </div>
 
@@ -101,6 +105,35 @@
       <div class="radar-footer">
         <span>RADAR</span>
         <span id="mod-count">EVO: 0</span>
+      </div>
+    </div>
+
+    <!-- Mobile Touch Controls (Auto-enabled on touch devices or via Pause menu) -->
+    <div id="kuro-touch-hud" class="kuro-touch-hud" aria-label="Mobile Touch Controls">
+      <div id="kuro-move-zone" class="kuro-move-zone" aria-label="Movement Joystick">
+        <div id="kuro-move-base" class="kuro-move-base">
+          <div class="kuro-move-ring"></div>
+          <div id="kuro-move-knob" class="kuro-move-knob"></div>
+        </div>
+      </div>
+
+      <div class="kuro-action-cluster" aria-label="Combat Touch Controls">
+        <div class="kuro-aux-row">
+          <button type="button" id="kuro-btn-dash" class="kuro-touch-btn kuro-dash-btn">
+            <span class="kt-main">IAI DASH</span>
+            <span class="kt-sub" id="kuro-dash-sub">2/2</span>
+          </button>
+          <button type="button" id="kuro-btn-storm" class="kuro-touch-btn kuro-storm-btn">
+            <span class="kt-main">STORM</span>
+            <span class="kt-sub" id="kuro-storm-sub">35%</span>
+          </button>
+        </div>
+
+        <button type="button" id="kuro-btn-slash" class="kuro-slash-pad" aria-label="Katana Slash and Drag to Aim">
+          <span class="slash-pad-ring"></span>
+          <span class="slash-pad-lbl">SLASH</span>
+          <span class="slash-pad-sub">HOLD · DRAG AIM</span>
+        </button>
       </div>
     </div>
   </div>
@@ -151,12 +184,13 @@
 
   <!-- Pause Overlay -->
   <div id="pause-overlay" class="overlay hidden">
-    <div class="modal-box panel" style="max-width:480px">
+    <div class="modal-box panel" style="max-width:500px">
       <h2 class="modal-title">SYSTEM PAUSED</h2>
-      <div class="modal-sub">PRESS [ESC] OR [P] TO RESUME</div>
+      <div class="modal-sub">PRESS [ESC] / [P] OR TAP RESUME</div>
       <div class="btn-row">
         <button id="btn-resume" class="cyber-btn">RESUME</button>
         <button id="btn-restart-pause" class="cyber-btn secondary">RESTART RUN</button>
+        <button id="btn-toggle-touch" class="cyber-btn secondary">TOUCH PAD: OFF</button>
         <a class="cyber-btn secondary" href="../../" title="Return to QQDBROWN Arcade">◀ ARCADE</a>
       </div>
     </div>

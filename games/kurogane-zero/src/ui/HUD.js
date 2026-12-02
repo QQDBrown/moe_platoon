@@ -60,6 +60,10 @@ export class HUD {
       gameoverOverlay: document.getElementById('gameover-overlay'),
       goStats: document.getElementById('go-stats'),
       seedDisplay: document.getElementById('seed-display'),
+      touchDashBtn: document.getElementById('kuro-btn-dash'),
+      touchDashSub: document.getElementById('kuro-dash-sub'),
+      touchStormBtn: document.getElementById('kuro-btn-storm'),
+      touchStormSub: document.getElementById('kuro-storm-sub'),
     };
 
     this.radarCtx = this.el.radarCanvas.getContext('2d');
@@ -261,6 +265,21 @@ export class HUD {
       : player.overdrive >= 100
         ? 'OVERDRIVE READY [SPACE]'
         : `OVERDRIVE ${Math.floor(player.overdrive)}%`;
+
+    if (this.el.touchStormBtn && this.el.touchStormSub) {
+      const ready = player.overdrive >= 100 && !odActive;
+      this.el.touchStormBtn.classList.toggle('ready', ready);
+      this.el.touchStormBtn.classList.toggle('active-state', odActive);
+      this.el.touchStormSub.textContent = odActive
+        ? `${player.overdriveActiveTimer.toFixed(1)}S`
+        : ready
+          ? 'READY!'
+          : `${Math.floor(player.overdrive)}%`;
+    }
+    if (this.el.touchDashBtn && this.el.touchDashSub) {
+      this.el.touchDashBtn.classList.toggle('empty', player.dashCharges <= 0);
+      this.el.touchDashSub.textContent = `${player.dashCharges}/${player.dashMaxCharges}`;
+    }
 
     this.el.xpBar.style.width = `${Math.min(100, (player.xp / player.xpToNext) * 100)}%`;
     this.el.lvlText.textContent = `LV.${player.level}`;

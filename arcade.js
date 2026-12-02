@@ -228,7 +228,8 @@ CAB_ORDER.forEach((cabId) => {
   const el = cabEls[cabId];
   if (!el) return;
 
-  el.addEventListener('pointerenter', () => {
+  el.addEventListener('pointerenter', (e) => {
+    if (e.pointerType === 'touch') return;
     selectCabinet(cabId);
     // Gently crossfade to action frame after brief hover dwell
     clearTimeout(hoverReelTimers[cabId]);
@@ -237,7 +238,8 @@ CAB_ORDER.forEach((cabId) => {
     }, 850);
   });
 
-  el.addEventListener('pointerleave', () => {
+  el.addEventListener('pointerleave', (e) => {
+    if (e.pointerType === 'touch') return;
     clearTimeout(hoverReelTimers[cabId]);
     setCabinetReel(cabId, 0, { silent: true });
   });

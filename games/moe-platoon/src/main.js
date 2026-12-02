@@ -168,9 +168,22 @@ const SUSPENSION_SCALES = {
 };
 let suspScale = SUSPENSION_SCALES.balanced;
 
+const detectedTouchDevice =
+  window.matchMedia('(pointer: coarse)').matches ||
+  'ontouchstart' in window ||
+  navigator.maxTouchPoints > 0;
+
+let touchControlsEnabled = detectedTouchDevice;
+let touchManuallySet = false;
+
 const savedControlMode = (() => {
-  try { return localStorage.getItem('chibi_tank_ctrl_mode') === 'keyboard' ? 'keyboard' : 'mouse'; }
-  catch { return 'mouse'; }
+  try {
+    const stored = localStorage.getItem('chibi_tank_ctrl_mode');
+    if (stored === 'keyboard' || stored === 'mouse') return stored;
+    return detectedTouchDevice ? 'keyboard' : 'mouse';
+  } catch {
+    return detectedTouchDevice ? 'keyboard' : 'mouse';
+  }
 })();
 
 const camState = {
@@ -262,6 +275,43 @@ const pointerNDC = new THREE.Vector2(0, 0);
 let pointerActive = false;
 let mouseDownLeft = false;
 
+const touchInput = {
+  drivePointerId: null,
+  driveCenterX: 0,
+  driveCenterY: 0,
+  forward: 0,
+  turn: 0,
+  firePointerId: null,
+  fireLastX: 0,
+  firing: false,
+  drifting: false,
+  turretSwipeDelta: 0,
+  aimPointerId: null,
+  aimLastX: 0,
+  aimLastY: 0,
+  pinchPointers: new Map(),
+  lastPinchDist: 0,
+};
+
+function clearTouchControls() {
+  touchInput.drivePointerId = null;
+  touchInput.forward = 0;
+  touchInput.turn = 0;
+  touchInput.firePointerId = null;
+  touchInput.firing = false;
+  touchInput.drifting = false;
+  touchInput.turretSwipeDelta = 0;
+  touchInput.aimPointerId = null;
+  touchInput.pinchPointers.clear();
+  touchInput.lastPinchDist = 0;
+  const knob = document.getElementById('touch-drive-knob');
+  const base = document.getElementById('touch-drive-base');
+  if (knob) knob.style.transform = 'translate3d(-50%, -50%, 0)';
+  if (base) base.classList.remove('active');
+  document.getElementById('touch-fire-btn')?.classList.remove('pressed');
+  document.getElementById('touch-drift-btn')?.classList.remove('pressed');
+}
+
 const raycaster = new THREE.Raycaster();
 const aimPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -0.9);
 const aimWorldPoint = new THREE.Vector3(0, 0.9, 26);
@@ -320,9 +370,51 @@ window.addEventListener('keydown', (e) => {
 });
 
 window.addEventListener('keyup', (e) => keys.delete(e.code));
-window.addEventListener('blur', () => { keys.clear(); mouseDownLeft = false; camState.dragging = false; });
+window.addEventListener('blur', () => { keys.clear(); mouseDownLeft = false; camState.dragging = false; clearTouchControls(); });
 
 container.addEventListener('pointermove', (e) => {
+  if (e.pointerType === 'touch') {
+    if (touchInput.pinchPointers.has(e.pointerId)) {
+      touchInput.pinchPointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (touchInput.pinchPointers.size === 2) {
+        const pts = Array.from(touchInput.pinchPointers.values());
+        const dist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+        if (touchInput.lastPinchDist > 0) {
+          const deltaY = (touchInput.lastPinchDist - dist) * 2.2;
+          if (appMode === 'garage') garage.onWheel(deltaY);
+          else if (camState.inspectMode) camState.orbitDist = THREE.MathUtils.clamp(camState.orbitDist + deltaY * 0.008, 3.2, 14.0);
+          else if (camState.controlMode === 'mouse') camState.mouseZoom = THREE.MathUtils.clamp(camState.mouseZoom + deltaY * 0.0014, 0.55, 1.65);
+          else camState.kbZoom = THREE.MathUtils.clamp(camState.kbZoom + deltaY * 0.0014, 0.65, 1.55);
+        }
+        touchInput.lastPinchDist = dist;
+        return;
+      }
+    }
+    if (appMode === 'garage') { garage.onPointerMove(e.clientX, e.clientY); return; }
+    if (appMode !== 'battle') return;
+    if (camState.inspectMode && camState.dragging && touchInput.aimPointerId === e.pointerId) {
+      camState.orbitYaw -= (e.clientX - camState.lastPointerX) * 0.0095;
+      camState.orbitPitch = THREE.MathUtils.clamp(camState.orbitPitch + (e.clientY - camState.lastPointerY) * 0.0075, 0.08, 1.25);
+      camState.lastPointerX = e.clientX;
+      camState.lastPointerY = e.clientY;
+      return;
+    }
+    if (touchInput.aimPointerId === e.pointerId) {
+      const dx = e.clientX - touchInput.aimLastX;
+      touchInput.aimLastX = e.clientX;
+      touchInput.aimLastY = e.clientY;
+      if (camState.controlMode === 'keyboard') {
+        touchInput.turretSwipeDelta -= dx * 0.0065;
+        if (Math.abs(dx) > 4 && legion.lockedTarget) legion.clearLock();
+      } else {
+        pointerNDC.x = (e.clientX / window.innerWidth) * 2 - 1;
+        pointerNDC.y = -(e.clientY / window.innerHeight) * 2 + 1;
+        pointerActive = true;
+      }
+    }
+    return;
+  }
+
   if (appMode === 'garage') { garage.onPointerMove(e.clientX, e.clientY); return; }
   if (appMode !== 'battle') return;
   if (camState.inspectMode && camState.dragging) {
@@ -340,6 +432,29 @@ container.addEventListener('pointermove', (e) => {
 
 container.addEventListener('pointerdown', (e) => {
   audio.unlock();
+  if (e.pointerType === 'touch') {
+    if (!touchManuallySet && !touchControlsEnabled) setTouchControlsEnabled(true);
+    touchInput.pinchPointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (touchInput.pinchPointers.size === 2) {
+      const pts = Array.from(touchInput.pinchPointers.values());
+      touchInput.lastPinchDist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+      return;
+    }
+    if (appMode === 'garage') { garage.onPointerDown(e.clientX, e.clientY); return; }
+    if (appMode !== 'battle' || phys.defeated || phys.outcomeOpen) return;
+    touchInput.aimPointerId = e.pointerId;
+    touchInput.aimLastX = e.clientX;
+    touchInput.aimLastY = e.clientY;
+    if (camState.inspectMode) {
+      camState.dragging = true; camState.lastPointerX = e.clientX; camState.lastPointerY = e.clientY;
+    } else if (camState.controlMode === 'mouse') {
+      pointerNDC.x = (e.clientX / window.innerWidth) * 2 - 1;
+      pointerNDC.y = -(e.clientY / window.innerHeight) * 2 + 1;
+      pointerActive = true;
+    }
+    return;
+  }
+
   if (appMode === 'garage') { if (e.button === 0) garage.onPointerDown(e.clientX, e.clientY); return; }
   if (appMode !== 'battle' || phys.defeated || phys.outcomeOpen) return;
   if (camState.inspectMode && e.button === 0) {
@@ -352,8 +467,29 @@ container.addEventListener('pointerdown', (e) => {
 });
 
 window.addEventListener('pointerup', (e) => {
+  if (e.pointerType === 'touch') {
+    touchInput.pinchPointers.delete(e.pointerId);
+    if (touchInput.pinchPointers.size < 2) touchInput.lastPinchDist = 0;
+    if (touchInput.aimPointerId === e.pointerId) {
+      touchInput.aimPointerId = null;
+      camState.dragging = false;
+    }
+    if (appMode === 'garage') { garage.onPointerUp(e.clientX, e.clientY, window.innerWidth, window.innerHeight); }
+    return;
+  }
   if (appMode === 'garage' && e.button === 0) { garage.onPointerUp(e.clientX, e.clientY, window.innerWidth, window.innerHeight); return; }
   if (e.button === 0) { mouseDownLeft = false; camState.dragging = false; }
+});
+
+window.addEventListener('pointercancel', (e) => {
+  if (e.pointerType === 'touch') {
+    touchInput.pinchPointers.delete(e.pointerId);
+    if (touchInput.pinchPointers.size < 2) touchInput.lastPinchDist = 0;
+    if (touchInput.aimPointerId === e.pointerId) {
+      touchInput.aimPointerId = null;
+      camState.dragging = false;
+    }
+  }
 });
 
 container.addEventListener('contextmenu', (e) => e.preventDefault());
@@ -550,6 +686,7 @@ function refreshTitleOverlay() {
 
 function setAppMode(mode) {
   appMode = mode;
+  clearTouchControls();
   const inTitle = appMode === 'title';
   const inGarage = appMode === 'garage';
   const inMissions = appMode === 'missions';
@@ -558,6 +695,7 @@ function setAppMode(mode) {
   battleHudEl.classList.toggle('hidden', inTitle || inGarage);
   garageHudEl.classList.toggle('hidden', !inGarage);
   missionModalEl.classList.toggle('hidden', !inMissions);
+  document.getElementById('mobile-touch-hud')?.classList.toggle('hidden', appMode !== 'battle' || camState.inspectMode);
 
   if (inTitle) {
     defeatOverlayEl.classList.add('hidden');
@@ -824,6 +962,8 @@ function setControlMode(mode) {
 function setInspectMode(enabled) {
   camState.inspectMode = enabled;
   inspectToggleBtn.classList.toggle('active', enabled);
+  if (enabled) clearTouchControls();
+  document.getElementById('mobile-touch-hud')?.classList.toggle('hidden', appMode !== 'battle' || camState.inspectMode);
   updateCursorAndReticles();
   refreshControlHintText();
 }
@@ -1057,6 +1197,162 @@ studioCloseBtn.addEventListener('click', () => {
 });
 
 document.getElementById('opt-outlines').addEventListener('change', (e) => setOutlinesEnabled(e.target.checked));
+
+const optTouchControls = document.getElementById('opt-touch-controls');
+const touchDriveZone = document.getElementById('touch-drive-zone');
+const touchDriveBase = document.getElementById('touch-drive-base');
+const touchDriveKnob = document.getElementById('touch-drive-knob');
+const touchFireBtn = document.getElementById('touch-fire-btn');
+const touchDriftBtn = document.getElementById('touch-drift-btn');
+const touchDriftSub = document.getElementById('touch-drift-sub');
+const touchLockBtn = document.getElementById('touch-lock-btn');
+const touchLockSub = document.getElementById('touch-lock-sub');
+const touchSkillBtn = document.getElementById('touch-skill-btn');
+const touchSkillName = document.getElementById('touch-skill-name');
+const touchSkillSub = document.getElementById('touch-skill-sub');
+
+function setTouchControlsEnabled(enabled) {
+  touchControlsEnabled = !!enabled;
+  document.body.classList.toggle('touch-active', touchControlsEnabled);
+  if (optTouchControls) optTouchControls.checked = touchControlsEnabled;
+  if (!touchControlsEnabled) clearTouchControls();
+}
+
+if (optTouchControls) {
+  optTouchControls.addEventListener('change', (e) => {
+    touchManuallySet = true;
+    setTouchControlsEnabled(e.target.checked);
+  });
+}
+
+// Left Analog Virtual Drive Stick
+if (touchDriveZone && touchDriveBase && touchDriveKnob) {
+  const maxStickRadius = 42;
+  const updateDriveStick = (clientX, clientY) => {
+    const dx = clientX - touchInput.driveCenterX;
+    const dy = clientY - touchInput.driveCenterY;
+    const dist = Math.hypot(dx, dy);
+    const clampedDist = Math.min(dist, maxStickRadius);
+    const angle = Math.atan2(dy, dx);
+    const ox = Math.cos(angle) * clampedDist;
+    const oy = Math.sin(angle) * clampedDist;
+    touchDriveKnob.style.transform = `translate3d(calc(-50% + ${ox.toFixed(1)}px), calc(-50% + ${oy.toFixed(1)}px), 0)`;
+
+    const norm = clampedDist / maxStickRadius;
+    if (norm < 0.14) {
+      touchInput.forward = 0;
+      touchInput.turn = 0;
+    } else {
+      const scaled = (norm - 0.14) / 0.86;
+      const nx = (ox / maxStickRadius) * (scaled / Math.max(0.001, norm));
+      const ny = (oy / maxStickRadius) * (scaled / Math.max(0.001, norm));
+      touchInput.forward = THREE.MathUtils.clamp(-ny, -1, 1);
+      touchInput.turn = THREE.MathUtils.clamp(-nx, -1, 1);
+    }
+  };
+
+  touchDriveZone.addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    audio.unlock();
+    if (touchInput.drivePointerId !== null) return;
+    touchInput.drivePointerId = e.pointerId;
+    touchDriveZone.setPointerCapture?.(e.pointerId);
+    const rect = touchDriveBase.getBoundingClientRect();
+    touchInput.driveCenterX = rect.left + rect.width * 0.5;
+    touchInput.driveCenterY = rect.top + rect.height * 0.5;
+    touchDriveBase.classList.add('active');
+    updateDriveStick(e.clientX, e.clientY);
+  });
+
+  touchDriveZone.addEventListener('pointermove', (e) => {
+    if (e.pointerId !== touchInput.drivePointerId) return;
+    e.preventDefault();
+    updateDriveStick(e.clientX, e.clientY);
+  });
+
+  const endDrive = (e) => {
+    if (e.pointerId !== touchInput.drivePointerId) return;
+    touchInput.drivePointerId = null;
+    touchInput.forward = 0;
+    touchInput.turn = 0;
+    touchDriveBase.classList.remove('active');
+    touchDriveKnob.style.transform = 'translate3d(-50%, -50%, 0)';
+  };
+  touchDriveZone.addEventListener('pointerup', endDrive);
+  touchDriveZone.addEventListener('pointercancel', endDrive);
+}
+
+// Right Primary FIRE Pad (Hold to Fire + Horizontal Drag to Traverse Turret)
+if (touchFireBtn) {
+  touchFireBtn.addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    audio.unlock();
+    touchInput.firePointerId = e.pointerId;
+    touchInput.fireLastX = e.clientX;
+    touchInput.firing = true;
+    touchFireBtn.setPointerCapture?.(e.pointerId);
+    touchFireBtn.classList.add('pressed');
+    if (appMode === 'battle' && !camState.inspectMode && !phys.defeated && !phys.outcomeOpen) {
+      tryFireCannon();
+    }
+  });
+  touchFireBtn.addEventListener('pointermove', (e) => {
+    if (e.pointerId !== touchInput.firePointerId) return;
+    e.preventDefault();
+    const dx = e.clientX - touchInput.fireLastX;
+    touchInput.fireLastX = e.clientX;
+    if (Math.abs(dx) > 0.5) {
+      touchInput.turretSwipeDelta -= dx * 0.0085;
+      if (Math.abs(dx) > 4 && legion.lockedTarget) legion.clearLock();
+    }
+  });
+  const endFire = (e) => {
+    if (e.pointerId !== touchInput.firePointerId) return;
+    touchInput.firePointerId = null;
+    touchInput.firing = false;
+    touchFireBtn.classList.remove('pressed');
+  };
+  touchFireBtn.addEventListener('pointerup', endFire);
+  touchFireBtn.addEventListener('pointercancel', endFire);
+}
+
+// DRIFT Hold Button
+if (touchDriftBtn) {
+  touchDriftBtn.addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    audio.unlock();
+    touchInput.drifting = true;
+    touchDriftBtn.setPointerCapture?.(e.pointerId);
+    touchDriftBtn.classList.add('pressed');
+  });
+  const endDrift = () => {
+    touchInput.drifting = false;
+    touchDriftBtn.classList.remove('pressed');
+  };
+  touchDriftBtn.addEventListener('pointerup', endDrift);
+  touchDriftBtn.addEventListener('pointercancel', endDrift);
+}
+
+// SIGHT LOCK & COMMANDER SKILL Tap Buttons
+if (touchLockBtn) {
+  touchLockBtn.addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    audio.unlock();
+    if (appMode === 'battle' && !phys.defeated && !phys.outcomeOpen) triggerLockCycle();
+  });
+}
+if (touchSkillBtn) {
+  touchSkillBtn.addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    audio.unlock();
+    if (appMode === 'battle' && !phys.defeated && !phys.outcomeOpen) triggerCommanderAbility();
+  });
+}
 
 document.querySelectorAll('#opt-quality .seg-opt').forEach((btn) => {
   btn.addEventListener('click', () => {
@@ -1293,13 +1589,15 @@ function updateTankPhysics(dt) {
 
   const lockedControls = camState.inspectMode || phys.defeated || phys.outcomeOpen;
   const allowArrowDrive = camState.controlMode === 'mouse';
-  const forwardIn = lockedControls ? 0 :
+  const kbForward = lockedControls ? 0 :
     ((keys.has('KeyW') || (allowArrowDrive && keys.has('ArrowUp'))) ? 1 : 0) -
     ((keys.has('KeyS') || (allowArrowDrive && keys.has('ArrowDown'))) ? 1 : 0);
-  const turnIn = lockedControls ? 0 :
+  const kbTurn = lockedControls ? 0 :
     ((keys.has('KeyA') || (allowArrowDrive && keys.has('ArrowLeft'))) ? 1 : 0) -
     ((keys.has('KeyD') || (allowArrowDrive && keys.has('ArrowRight'))) ? 1 : 0);
-  const wantsDrift = !lockedControls && (keys.has('ShiftLeft') || keys.has('ShiftRight'));
+  const forwardIn = lockedControls ? 0 : THREE.MathUtils.clamp(kbForward + touchInput.forward, -1, 1);
+  const turnIn = lockedControls ? 0 : THREE.MathUtils.clamp(kbTurn + touchInput.turn, -1, 1);
+  const wantsDrift = !lockedControls && (keys.has('ShiftLeft') || keys.has('ShiftRight') || touchInput.drifting);
 
   if (camState.inspectMode) {
     const orbitSpin = ((keys.has('ArrowLeft') || keys.has('KeyA') || keys.has('KeyJ')) ? 1 : 0) -
@@ -1344,7 +1642,7 @@ function updateTankPhysics(dt) {
   phys.wasDrifting = phys.isDrifting;
 
   if (phys.reloadTimer > 0) phys.reloadTimer = Math.max(0, phys.reloadTimer - step);
-  if (!lockedControls && (keys.has('Space') || (mouseDownLeft && camState.controlMode === 'mouse'))) {
+  if (!lockedControls && (keys.has('Space') || touchInput.firing || (mouseDownLeft && camState.controlMode === 'mouse'))) {
     tryFireCannon();
   }
 
@@ -1365,7 +1663,7 @@ function updateTankPhysics(dt) {
 
   const nitroMult = isNitroAbility ? 1.42 : 1.0;
   const maxSpd = (tp.maxSpeed + (phys.isDrifting ? tp.driftBonusSpeed : 0)) * nitroMult * tkMods.speedMul;
-  const targetSpeed = forwardIn > 0 ? maxSpd : forwardIn < 0 ? tp.maxRev * tkMods.speedMul : 0;
+  const targetSpeed = forwardIn > 0 ? maxSpd * forwardIn : forwardIn < 0 ? tp.maxRev * tkMods.speedMul * (-forwardIn) : 0;
   const isBraking = forwardIn !== 0 && Math.sign(forwardIn) !== Math.sign(localVelZ) && Math.abs(localVelZ) > 0.6;
   const accelRate = (isBraking ? tp.brakeAccel : forwardIn !== 0 ? (phys.isDrifting ? tp.accel * 1.4 : tp.accel) : 4.8) * tkMods.accelMul;
 
@@ -1508,7 +1806,8 @@ function updateTankPhysics(dt) {
         if (Math.abs(phys.turretYawVel) < 0.01) phys.turretYawVel = 0;
       }
 
-      phys.turretWorldYaw = wrapAngle(phys.turretWorldYaw + phys.turretYawVel * step);
+      phys.turretWorldYaw = wrapAngle(phys.turretWorldYaw + phys.turretYawVel * step + touchInput.turretSwipeDelta);
+      touchInput.turretSwipeDelta = 0;
       aimOffsetYaw = kbAim * 0.48;
       aimWorldPoint.set(
         phys.pos.x + Math.sin(phys.turretWorldYaw) * camState.kbAimRange,
@@ -1551,6 +1850,10 @@ function updateTankPhysics(dt) {
     }
   }
 
+  if (touchInput.turretSwipeDelta !== 0) {
+    phys.turretWorldYaw = wrapAngle(phys.turretWorldYaw + touchInput.turretSwipeDelta);
+    touchInput.turretSwipeDelta = 0;
+  }
   phys.gunPitch = THREE.MathUtils.lerp(phys.gunPitch, desiredGunPitch, 1 - Math.exp(-10 * step));
   phys.turretLocalYaw = wrapAngle(phys.turretWorldYaw - phys.yaw);
 
@@ -1692,6 +1995,19 @@ function updateTankPhysics(dt) {
   lockToggleBtn.classList.toggle('locked', !!locked);
   lockBtnSub.textContent = locked ? (isSeekerAbility ? 'SEEKER HOT' : locked.label.slice(0, 10)) : `[Q] ${getEffectiveLockRange()}M`;
 
+  if (touchLockBtn) {
+    touchLockBtn.classList.toggle('locked', !!locked);
+    if (touchLockSub) touchLockSub.textContent = locked ? locked.label.slice(0, 8) : 'LOCK';
+  }
+  if (touchDriftBtn) {
+    touchDriftBtn.classList.toggle('active-state', phys.isDrifting);
+    touchDriftBtn.classList.toggle('overheat', phys.boostOverheated);
+    if (touchDriftSub) touchDriftSub.textContent = phys.boostOverheated ? 'COOL' : `${Math.round(phys.boostFuel * 100)}%`;
+  }
+  if (touchFireBtn) {
+    touchFireBtn.classList.toggle('reloading', phys.reloadTimer > 0.08);
+  }
+
   const ab = activeCommanderDef.ability;
   const effCd = ab.cooldown * cmMods.cdMul;
   const effDur = (ab.duration || 1) * cmMods.durMul;
@@ -1714,6 +2030,27 @@ function updateTankPhysics(dt) {
     abilityBar.style.width = '100%';
     abilityBtn.classList.add('ready');
     abilityBtn.classList.remove('active-state');
+  }
+
+  if (touchSkillBtn) {
+    touchSkillBtn.style.setProperty('--skill-accent', ab.accentHex);
+    if (touchSkillName) touchSkillName.textContent = ab.name.split(' ')[0];
+    if (phys.abilityArmed) {
+      touchSkillBtn.classList.add('active-state');
+      touchSkillBtn.classList.remove('ready');
+      if (touchSkillSub) touchSkillSub.textContent = 'ARMED';
+    } else if (phys.abilityActiveTimer > 0) {
+      touchSkillBtn.classList.add('active-state');
+      touchSkillBtn.classList.remove('ready');
+      if (touchSkillSub) touchSkillSub.textContent = `${phys.abilityActiveTimer.toFixed(1)}S`;
+    } else if (phys.abilityCooldown > 0) {
+      touchSkillBtn.classList.remove('active-state', 'ready');
+      if (touchSkillSub) touchSkillSub.textContent = `${Math.ceil(phys.abilityCooldown)}S`;
+    } else {
+      touchSkillBtn.classList.add('ready');
+      touchSkillBtn.classList.remove('active-state');
+      if (touchSkillSub) touchSkillSub.textContent = 'READY';
+    }
   }
 
   const obj = legion.getObjectiveStatus(arena.relays);
@@ -1806,21 +2143,23 @@ const _desLook = new THREE.Vector3();
 
 function updateBattleCamera(dt) {
   const step = Math.min(dt, 0.05);
+  const viewAspect = window.innerWidth / Math.max(1, window.innerHeight);
+  const portraitPull = viewAspect < 0.9 ? THREE.MathUtils.clamp(0.96 / viewAspect, 1.0, 1.48) : 1.0;
 
   if (camState.inspectMode) {
-    const r = camState.orbitDist;
+    const r = camState.orbitDist * portraitPull;
     const cy = Math.sin(camState.orbitPitch) * r;
     const horiz = Math.cos(camState.orbitPitch) * r;
     _desLook.set(phys.pos.x, phys.pos.y + 1.26, phys.pos.z);
     _desPos.set(_desLook.x + Math.sin(camState.orbitYaw) * horiz, _desLook.y + cy, _desLook.z + Math.cos(camState.orbitYaw) * horiz);
   } else if (camState.controlMode === 'keyboard') {
     const followYaw = phys.turretWorldYaw;
-    const d = 15.8 * camState.kbZoom;
-    const h = 7.6 * camState.kbZoom;
+    const d = 15.8 * camState.kbZoom * portraitPull;
+    const h = 7.6 * camState.kbZoom * (1 + (portraitPull - 1) * 0.72);
     _desLook.set(phys.pos.x + Math.sin(followYaw) * 9.0, phys.pos.y + 1.35, phys.pos.z + Math.cos(followYaw) * 9.0);
     _desPos.set(phys.pos.x - Math.sin(followYaw) * d, phys.pos.y + h, phys.pos.z - Math.cos(followYaw) * d);
   } else {
-    const dist = 21.2 * camState.mouseZoom;
+    const dist = 21.2 * camState.mouseZoom * portraitPull;
     let leadX = 0, leadZ = 0;
     if (pointerActive) {
       leadX = THREE.MathUtils.clamp((aimWorldPoint.x - phys.pos.x) * 0.14, -3.5, 3.5);
@@ -1994,6 +2333,7 @@ window.addEventListener('resize', () => {
 
 // Boot smoothly onto the Live 3D MOE PLATOON Title Diorama over Forward Base Ironwood!
 applyQualityTier('fast');
+setTouchControlsEnabled(touchControlsEnabled);
 setControlMode(camState.controlMode);
 syncGarageLockedStates();
 loadCourse(TRAINING_COURSE, true);

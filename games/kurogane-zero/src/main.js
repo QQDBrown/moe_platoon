@@ -72,11 +72,22 @@ class NeonRoninGame {
     this.raycaster = new THREE.Raycaster();
     this.groundPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
 
+    // Mobile Touch State
+    this.touchManuallySet = false;
+    this.touchControlsEnabled =
+      window.matchMedia('(pointer: coarse)').matches ||
+      'ontouchstart' in window ||
+      navigator.maxTouchPoints > 0;
+    this.touchMove = { pointerId: null, cx: 0, cy: 0, x: 0, z: 0 };
+    this.touchSlash = { pointerId: null, held: false, cx: 0, cy: 0, aimActive: false, aimYaw: 0 };
+
+    this._updateCameraForAspect(window.innerWidth / Math.max(1, window.innerHeight));
     this.hud.setSeedAndRealm(this.seed, this.currentRealm);
     this.hud.setResBadge(this.pixelRenderer.getPreset().label);
     this.hud.setScreen('title');
 
     this._bindEvents();
+    this._setTouchControlsEnabled(this.touchControlsEnabled);
 
     this.lastFrameTime = performance.now();
     requestAnimationFrame((t) => this._loop(t));
@@ -141,12 +152,64 @@ class NeonRoninGame {
     this.aimReticle = g;
   }
 
+  _updateCameraForAspect(aspect) {
+    this.camera.aspect = aspect;
+    // Widen vertical FOV cleanly in portrait phone view so flanking hordes stay visible
+    this.camera.fov = aspect < 0.9 ? Math.min(62, Math.max(45, 45 / Math.pow(aspect, 0.36))) : 45;
+    this.camera.updateProjectionMatrix();
+  }
+
+  _setTouchControlsEnabled(enabled) {
+    this.touchControlsEnabled = !!enabled;
+    document.body.classList.toggle('touch-active', this.touchControlsEnabled);
+    const btn = document.getElementById('btn-toggle-touch');
+    if (btn) btn.textContent = this.touchControlsEnabled ? 'TOUCH PAD: ON' : 'TOUCH PAD: OFF';
+    if (!this.touchControlsEnabled) this._clearTouchControls();
+  }
+
+  _clearTouchControls() {
+    this.touchMove.pointerId = null;
+    this.touchMove.x = 0;
+    this.touchMove.z = 0;
+    this.touchSlash.pointerId = null;
+    this.touchSlash.held = false;
+    this.touchSlash.aimActive = false;
+    const base = document.getElementById('kuro-move-base');
+    const knob = document.getElementById('kuro-move-knob');
+    if (base) {
+      base.classList.remove('active');
+      base.style.left = '';
+      base.style.top = '';
+    }
+    if (knob) knob.style.transform = 'translate3d(-50%, -50%, 0)';
+    document.getElementById('kuro-btn-slash')?.classList.remove('pressed');
+    document.getElementById('kuro-btn-dash')?.classList.remove('pressed');
+    document.getElementById('kuro-btn-storm')?.classList.remove('pressed');
+  }
+
+  _togglePause() {
+    if (this.state === 'playing') {
+      this.state = 'paused';
+      this.attackHeld = false;
+      this._clearTouchControls();
+      this.hud.setScreen('paused');
+    } else if (this.state === 'paused') {
+      this.state = 'playing';
+      this.hud.setScreen('playing');
+    }
+  }
+
   _bindEvents() {
     window.addEventListener('resize', () => {
       const aspect = this.pixelRenderer.resize(window.innerWidth, window.innerHeight);
-      this.camera.aspect = aspect;
-      this.camera.updateProjectionMatrix();
+      this._updateCameraForAspect(aspect);
     });
+
+    window.addEventListener('pointerdown', (e) => {
+      if (e.pointerType === 'touch' && !this.touchManuallySet && !this.touchControlsEnabled) {
+        this._setTouchControlsEnabled(true);
+      }
+    }, { passive: true });
 
     window.addEventListener('keydown', (e) => {
       const code = e.code;
@@ -176,14 +239,7 @@ class NeonRoninGame {
       }
 
       if (code === 'Escape' || code === 'KeyP') {
-        if (this.state === 'playing') {
-          this.state = 'paused';
-          this.attackHeld = false;
-          this.hud.setScreen('paused');
-        } else if (this.state === 'paused') {
-          this.state = 'playing';
-          this.hud.setScreen('playing');
-        }
+        this._togglePause();
         return;
       }
 
@@ -201,6 +257,7 @@ class NeonRoninGame {
     window.addEventListener('blur', () => {
       this.keys.clear();
       this.attackHeld = false;
+      this._clearTouchControls();
     });
 
     this.canvas.addEventListener('mousemove', (e) => {
@@ -272,6 +329,151 @@ class NeonRoninGame {
       const preset = this.pixelRenderer.setPreset(this.pixelRenderer.presetIndex + 1);
       this.hud.setResBadge(preset.label);
     });
+
+    document.getElementById('btn-pause')?.addEventListener('click', () => {
+      this.audio.unlock();
+      this._togglePause();
+    });
+
+    document.getElementById('btn-toggle-touch')?.addEventListener('click', () => {
+      this.touchManuallySet = true;
+      this._setTouchControlsEnabled(!this.touchControlsEnabled);
+    });
+
+    // ---- MOBILE VIRTUAL JOYSTICK (Left Dynamic Pad) ----
+    const moveZone = document.getElementById('kuro-move-zone');
+    const moveBase = document.getElementById('kuro-move-base');
+    const moveKnob = document.getElementById('kuro-move-knob');
+    if (moveZone && moveBase && moveKnob) {
+      const maxR = 44;
+      const updateMoveStick = (clientX, clientY) => {
+        const dx = clientX - this.touchMove.cx;
+        const dy = clientY - this.touchMove.cy;
+        const dist = Math.hypot(dx, dy);
+        const clamped = Math.min(dist, maxR);
+        const ang = Math.atan2(dy, dx);
+        const ox = Math.cos(ang) * clamped;
+        const oy = Math.sin(ang) * clamped;
+        moveKnob.style.transform = `translate3d(calc(-50% + ${ox.toFixed(1)}px), calc(-50% + ${oy.toFixed(1)}px), 0)`;
+
+        const norm = clamped / maxR;
+        if (norm < 0.12) {
+          this.touchMove.x = 0;
+          this.touchMove.z = 0;
+        } else {
+          const scaled = (norm - 0.12) / 0.88;
+          this.touchMove.x = (ox / maxR) * (scaled / Math.max(0.001, norm));
+          this.touchMove.z = (oy / maxR) * (scaled / Math.max(0.001, norm));
+        }
+      };
+
+      moveZone.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        this.audio.unlock();
+        if (this.state !== 'playing' || this.touchMove.pointerId !== null) return;
+        this.touchMove.pointerId = e.pointerId;
+        moveZone.setPointerCapture?.(e.pointerId);
+
+        const zRect = moveZone.getBoundingClientRect();
+        const pad = 54;
+        const localX = Math.max(pad, Math.min(zRect.width - pad, e.clientX - zRect.left));
+        const localY = Math.max(pad, Math.min(zRect.height - pad, e.clientY - zRect.top));
+        moveBase.style.left = `${localX}px`;
+        moveBase.style.top = `${localY}px`;
+        moveBase.classList.add('active');
+
+        this.touchMove.cx = zRect.left + localX;
+        this.touchMove.cy = zRect.top + localY;
+        updateMoveStick(e.clientX, e.clientY);
+      });
+
+      moveZone.addEventListener('pointermove', (e) => {
+        if (e.pointerId !== this.touchMove.pointerId) return;
+        e.preventDefault();
+        updateMoveStick(e.clientX, e.clientY);
+      });
+
+      const endMove = (e) => {
+        if (e.pointerId !== this.touchMove.pointerId) return;
+        this.touchMove.pointerId = null;
+        this.touchMove.x = 0;
+        this.touchMove.z = 0;
+        moveBase.classList.remove('active');
+        moveBase.style.left = '';
+        moveBase.style.top = '';
+        moveKnob.style.transform = 'translate3d(-50%, -50%, 0)';
+      };
+      moveZone.addEventListener('pointerup', endMove);
+      moveZone.addEventListener('pointercancel', endMove);
+    }
+
+    // ---- MOBILE SLASH PAD (Hold for 4-Hit Combo + Drag to Aim Manually) ----
+    const slashBtn = document.getElementById('kuro-btn-slash');
+    if (slashBtn) {
+      slashBtn.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        this.audio.unlock();
+        if (this.state !== 'playing') return;
+        this.touchSlash.pointerId = e.pointerId;
+        this.touchSlash.held = true;
+        this.touchSlash.aimActive = false;
+        this.touchSlash.cx = e.clientX;
+        this.touchSlash.cy = e.clientY;
+        slashBtn.setPointerCapture?.(e.pointerId);
+        slashBtn.classList.add('pressed');
+        this.player.requestAttack(this._getAimYaw());
+      });
+      slashBtn.addEventListener('pointermove', (e) => {
+        if (e.pointerId !== this.touchSlash.pointerId) return;
+        e.preventDefault();
+        const dx = e.clientX - this.touchSlash.cx;
+        const dy = e.clientY - this.touchSlash.cy;
+        if (Math.hypot(dx, dy) > 14) {
+          this.touchSlash.aimActive = true;
+          this.touchSlash.aimYaw = Math.atan2(dx, dy);
+        }
+      });
+      const endSlash = (e) => {
+        if (e.pointerId !== this.touchSlash.pointerId) return;
+        this.touchSlash.pointerId = null;
+        this.touchSlash.held = false;
+        this.touchSlash.aimActive = false;
+        slashBtn.classList.remove('pressed');
+      };
+      slashBtn.addEventListener('pointerup', endSlash);
+      slashBtn.addEventListener('pointercancel', endSlash);
+    }
+
+    // ---- MOBILE IAI DASH & BLADE STORM BUTTONS ----
+    const dashBtn = document.getElementById('kuro-btn-dash');
+    if (dashBtn) {
+      dashBtn.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        this.audio.unlock();
+        dashBtn.classList.add('pressed');
+        if (this.state === 'playing') this._doDash();
+      });
+      const endDash = () => dashBtn.classList.remove('pressed');
+      dashBtn.addEventListener('pointerup', endDash);
+      dashBtn.addEventListener('pointercancel', endDash);
+    }
+
+    const stormBtn = document.getElementById('kuro-btn-storm');
+    if (stormBtn) {
+      stormBtn.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        this.audio.unlock();
+        stormBtn.classList.add('pressed');
+        if (this.state === 'playing') this._doOverdrive();
+      });
+      const endStorm = () => stormBtn.classList.remove('pressed');
+      stormBtn.addEventListener('pointerup', endStorm);
+      stormBtn.addEventListener('pointercancel', endStorm);
+    }
   }
 
   startNewRun() {
@@ -289,6 +491,7 @@ class NeonRoninGame {
     this.warpFlash = 0.55;
     this.waveClearDelay = 0;
     this.attackHeld = false;
+    this._clearTouchControls();
 
     this.slashEffects.clear();
     this.combat.clear();
@@ -320,14 +523,14 @@ class NeonRoninGame {
   }
 
   _getMoveInput() {
-    let mx = 0;
-    let mz = 0;
+    let mx = this.touchMove.x;
+    let mz = this.touchMove.z;
     if (this.keys.has('KeyW') || this.keys.has('ArrowUp')) mz -= 1;
     if (this.keys.has('KeyS') || this.keys.has('ArrowDown')) mz += 1;
     if (this.keys.has('KeyA') || this.keys.has('ArrowLeft')) mx -= 1;
     if (this.keys.has('KeyD') || this.keys.has('ArrowRight')) mx += 1;
     const len = Math.hypot(mx, mz);
-    if (len > 0) {
+    if (len > 1) {
       mx /= len;
       mz /= len;
     }
@@ -339,7 +542,50 @@ class NeonRoninGame {
     this.raycaster.ray.intersectPlane(this.groundPlane, this.mouseWorld);
   }
 
+  _getSmartTouchAimYaw() {
+    if (this.touchSlash.aimActive) return this.touchSlash.aimYaw;
+
+    // 1. Prioritize deflecting very close incoming enemy bolts!
+    let bestProjDist = 6.2;
+    let projYaw = null;
+    const projs = this.combat.projectiles;
+    for (let i = 0; i < projs.length; i++) {
+      const p = projs[i];
+      if (p.team !== 'enemy') continue;
+      const d = Math.hypot(p.x - this.player.x, p.z - this.player.z);
+      if (d < bestProjDist) {
+        bestProjDist = d;
+        projYaw = Math.atan2(p.x - this.player.x, p.z - this.player.z);
+      }
+    }
+    if (projYaw !== null) return projYaw;
+
+    // 2. Auto-face nearest live hostile within melee / crescent strike envelope
+    let bestDist = 13.5;
+    let targetYaw = null;
+    const list = this.enemies.enemies;
+    for (let i = 0; i < list.length; i++) {
+      const e = list[i];
+      if (!e.alive) continue;
+      const d = Math.hypot(e.x - this.player.x, e.z - this.player.z);
+      if (d < bestDist) {
+        bestDist = d;
+        targetYaw = Math.atan2(e.x - this.player.x, e.z - this.player.z);
+      }
+    }
+    if (targetYaw !== null) return targetYaw;
+
+    // 3. Otherwise face current joystick direction
+    if (Math.hypot(this.touchMove.x, this.touchMove.z) > 0.12) {
+      return Math.atan2(this.touchMove.x, this.touchMove.z);
+    }
+    return this.player.facingYaw;
+  }
+
   _getAimYaw() {
+    if (this.touchControlsEnabled && (this.touchSlash.held || !this.hasMouseMoved)) {
+      return this._getSmartTouchAimYaw();
+    }
     if (!this.hasMouseMoved) return this.player.facingYaw;
     const dx = this.mouseWorld.x - this.player.x;
     const dz = this.mouseWorld.z - this.player.z;
@@ -374,6 +620,7 @@ class NeonRoninGame {
     this.pendingUpgradeChoices = rollUpgradeChoices(this.player, { count: 3, preferEvo });
     this.state = 'upgrade';
     this.attackHeld = false;
+    this._clearTouchControls();
     this.hud.showUpgrades(this.pendingUpgradeChoices, this.player, title, subtitle, (idx) => {
       this.pickUpgrade(idx);
     });
@@ -464,6 +711,7 @@ class NeonRoninGame {
     if (this.player.hp <= 0) {
       this.state = 'gameover';
       this.attackHeld = false;
+      this._clearTouchControls();
       this.aimReticle.visible = false;
       const evoCount = this.player.evolutions.has('destroyer')
         ? this.player.evolutions.size - 2
@@ -558,10 +806,12 @@ class NeonRoninGame {
     const { mx, mz } = this._getMoveInput();
     const aimYaw = this._getAimYaw();
 
-    if (this.hasMouseMoved) {
+    if (this.hasMouseMoved && !this.touchControlsEnabled) {
       this.aimReticle.visible = true;
       this.aimReticle.position.set(this.mouseWorld.x, 0, this.mouseWorld.z);
       this.aimReticle.rotation.y = this.time * 2.5;
+    } else {
+      this.aimReticle.visible = false;
     }
 
     const combatHooks = {
@@ -622,9 +872,12 @@ class NeonRoninGame {
       },
     };
 
+    const effectiveAttackHeld = this.attackHeld || this.touchSlash.held;
+    const effectiveHasAim = (this.hasMouseMoved && !this.touchControlsEnabled) || this.touchSlash.held || this.touchSlash.aimActive;
+
     this.player.update(
       dt,
-      { moveX: mx, moveZ: mz, aimYaw, hasAim: this.hasMouseMoved, attackHeld: this.attackHeld },
+      { moveX: mx, moveZ: mz, aimYaw, hasAim: effectiveHasAim, attackHeld: effectiveAttackHeld },
       this.world,
       this.slashEffects,
       (evt, atk) => {
@@ -703,8 +956,13 @@ class NeonRoninGame {
     this.combat.update(dt, this.time, this.player, this.enemies.enemies, this.world, combatHooks);
 
     // Smooth Action Camera Follow
-    const leadX = this.hasMouseMoved ? Math.max(-2.6, Math.min(2.6, (this.mouseWorld.x - this.player.x) * 0.16)) : 0;
-    const leadZ = this.hasMouseMoved ? Math.max(-2.2, Math.min(2.2, (this.mouseWorld.z - this.player.z) * 0.16)) : 0;
+    const useMouseLead = this.hasMouseMoved && !this.touchControlsEnabled;
+    const leadX = useMouseLead
+      ? Math.max(-2.6, Math.min(2.6, (this.mouseWorld.x - this.player.x) * 0.16))
+      : this.touchMove.x * 1.35;
+    const leadZ = useMouseLead
+      ? Math.max(-2.2, Math.min(2.2, (this.mouseWorld.z - this.player.z) * 0.16))
+      : this.touchMove.z * 1.15;
 
     const desiredX = this.player.x + this.cameraOffset.x + leadX;
     const desiredZ = this.player.z + this.cameraOffset.z + leadZ;

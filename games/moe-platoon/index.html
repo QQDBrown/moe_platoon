@@ -2,7 +2,10 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="theme-color" content="#242822" />
   <title>MOE PLATOON — Armored Girls vs. Bug Legion</title>
   <link rel="stylesheet" href="./styles.css" />
   <script type="importmap">
@@ -39,7 +42,7 @@
         <a class="plate-btn btn-steel arcade-return-btn" href="../../" title="Return to QQDBROWN Arcade">◀ ARCADE</a>
       </div>
       <div class="title-foot">
-        WASD DRIVE · MOUSE OR ARROWS AIM · Q SIGHT · E SKILL · SHIFT DRIFT
+        WASD / STICK DRIVE · MOUSE OR TOUCH AIM · Q SIGHT · E SKILL · SHIFT DRIFT
       </div>
     </div>
   </section>
@@ -186,6 +189,42 @@
         </div>
       </div>
     </footer>
+
+    <!-- Mobile Touch Controls Overlay (Auto-enabled on touch devices or via Field Config) -->
+    <div id="mobile-touch-hud" class="mobile-touch-hud" aria-label="Touch Controls">
+      <div id="touch-drive-zone" class="touch-drive-zone" aria-label="Tank Drive Stick">
+        <div class="touch-stick-base" id="touch-drive-base">
+          <div class="touch-stick-cross"></div>
+          <div class="touch-stick-knob" id="touch-drive-knob"></div>
+          <span class="touch-stick-lbl">DRIVE</span>
+        </div>
+      </div>
+
+      <div class="touch-combat-cluster" aria-label="Tank Combat Controls">
+        <div class="touch-aux-row">
+          <button type="button" class="touch-plate-btn touch-lock-btn" id="touch-lock-btn">
+            <span class="tp-main">SIGHT</span>
+            <span class="tp-sub" id="touch-lock-sub">LOCK</span>
+          </button>
+          <button type="button" class="touch-plate-btn touch-skill-btn ready" id="touch-skill-btn">
+            <span class="tp-main" id="touch-skill-name">SKILL</span>
+            <span class="tp-sub" id="touch-skill-sub">READY</span>
+          </button>
+        </div>
+
+        <div class="touch-primary-row">
+          <button type="button" class="touch-plate-btn touch-drift-btn" id="touch-drift-btn">
+            <span class="tp-main">DRIFT</span>
+            <span class="tp-sub" id="touch-drift-sub">BOOST</span>
+          </button>
+          <button type="button" class="touch-fire-pad" id="touch-fire-btn" aria-label="Fire Cannon and Drag to Aim Turret">
+            <span class="fire-pad-ring"></span>
+            <span class="fire-pad-lbl">FIRE</span>
+            <span class="fire-pad-sub">HOLD · DRAG AIM</span>
+          </button>
+        </div>
+      </div>
+    </div>
   </div>
 
   <!-- ======================================================================
@@ -334,6 +373,11 @@
         <button class="seg-opt" data-val="bouncy">SOFT</button>
       </div>
     </div>
+
+    <label class="config-check">
+      <span>TOUCH CONTROLS</span>
+      <input type="checkbox" id="opt-touch-controls" />
+    </label>
 
     <label class="config-check">
       <span>BETA: UNLOCK ALL + SORA</span>

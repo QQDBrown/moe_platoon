@@ -411,8 +411,8 @@ export function createGarageScene({ initialCommanderId, initialTankId, onSelectC
       });
     }
 
-    // Adaptive distance scales smoothly with viewport aspect so ALL 4 girls + active turntable tank fit cleanly even in 520x620 half-browsers!
-    const aspectPull = Math.max(1.0, 1.44 / Math.max(0.65, camera.aspect));
+    // Adaptive distance scales smoothly with viewport aspect so ALL 5 girls + active turntable tank fit cleanly from mobile portrait to 4K!
+    const aspectPull = Math.max(1.0, 1.44 / Math.max(0.42, camera.aspect));
     const dist = camDist * aspectPull;
     const baseYaw = -0.05 + camYawOffset;
     const cy = Math.sin(camPitch) * dist;

@@ -33,7 +33,12 @@ html, body {
   padding: 0;
   width: 100%;
   height: 100%;
+  height: 100dvh;
   overflow: hidden;
+  overscroll-behavior: none;
+  touch-action: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
   background: #242822;
   font-family: var(--font-display);
   color: var(--text-light);
@@ -1269,6 +1274,421 @@ kbd {
   .dock-chip { font-size: 10px; padding: 5px 4px; }
   .dock-plate { padding: 6px 8px; }
   .mini-pip { width: 4.5px; height: 5px; }
+}
+
+/* ==========================================================================
+   MOBILE TOUCH CONTROLS & PHONE ERGONOMICS (Armored Field Dossier Style)
+   ========================================================================== */
+.mobile-touch-hud {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 26;
+  pointer-events: none;
+}
+
+body.touch-active .mobile-touch-hud {
+  display: block;
+}
+
+/* Reposition bottom HUD cleanly when touch pads occupy lower corners */
+body.touch-active .ability-plate,
+body.touch-active .lock-btn,
+body.touch-active .hint-cluster {
+  display: none !important;
+}
+
+body.touch-active .hud-top {
+  padding-top: max(8px, env(safe-area-inset-top));
+  padding-left: max(10px, env(safe-area-inset-left));
+  padding-right: max(10px, env(safe-area-inset-right));
+}
+
+body.touch-active .hud-bottom {
+  pointer-events: none;
+  padding-bottom: max(10px, env(safe-area-inset-bottom));
+}
+
+body.touch-active .hud-bottom-row {
+  justify-content: center;
+  align-items: flex-end;
+}
+
+body.touch-active .combat-cluster {
+  justify-content: center;
+}
+
+body.touch-active .gauge-panel {
+  width: 146px;
+  padding: 5px 7px;
+  gap: 4px;
+  background: rgba(34, 39, 31, 0.88);
+}
+
+/* Tuck mini radar cleanly beneath top-right icons so lower corners stay unobstructed */
+body.touch-active .right-cluster {
+  position: fixed;
+  top: calc(max(8px, env(safe-area-inset-top)) + 50px);
+  right: max(10px, env(safe-area-inset-right));
+  z-index: 24;
+  pointer-events: none;
+}
+
+body.touch-active #radar-canvas {
+  width: 70px;
+  height: 70px;
+}
+
+body.touch-active .radar-foot {
+  font-size: 8px;
+}
+
+body.touch-active .vtol-prompt kbd,
+body.touch-active .hangar-prompt kbd {
+  display: none;
+}
+
+/* Left Virtual Analog Drive Stick */
+.touch-drive-zone {
+  position: fixed;
+  left: max(10px, env(safe-area-inset-left));
+  bottom: max(12px, env(safe-area-inset-bottom));
+  width: 146px;
+  height: 146px;
+  pointer-events: auto;
+  touch-action: none;
+  display: grid;
+  place-items: center;
+}
+
+.touch-stick-base {
+  position: relative;
+  width: 118px;
+  height: 118px;
+  border-radius: 50%;
+  background: rgba(27, 31, 24, 0.56);
+  border: 2.5px solid rgba(235, 227, 207, 0.52);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.45), inset 0 0 0 2px rgba(27, 31, 24, 0.7);
+  transition: border-color 0.14s ease, background 0.14s ease;
+}
+
+.touch-stick-base.active {
+  border-color: var(--brass-hi);
+  background: rgba(36, 42, 32, 0.72);
+}
+
+.touch-stick-cross {
+  position: absolute;
+  inset: 14px;
+  border-radius: 50%;
+  border: 1px dashed rgba(235, 227, 207, 0.25);
+  pointer-events: none;
+}
+
+.touch-stick-cross::before,
+.touch-stick-cross::after {
+  content: "";
+  position: absolute;
+  background: rgba(235, 227, 207, 0.18);
+}
+
+.touch-stick-cross::before {
+  left: 50%;
+  top: 6px;
+  bottom: 6px;
+  width: 1px;
+  transform: translateX(-50%);
+}
+
+.touch-stick-cross::after {
+  top: 50%;
+  left: 6px;
+  right: 6px;
+  height: 1px;
+  transform: translateY(-50%);
+}
+
+.touch-stick-knob {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  transform: translate3d(-50%, -50%, 0);
+  background: linear-gradient(145deg, var(--paper) 0%, var(--paper-dark) 100%);
+  border: 2.5px solid var(--ink);
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.55);
+  pointer-events: none;
+}
+
+.touch-stick-base.active .touch-stick-knob {
+  background: linear-gradient(145deg, var(--brass-hi) 0%, var(--brass) 100%);
+}
+
+.touch-stick-lbl {
+  position: absolute;
+  bottom: -16px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-family: var(--font-mono);
+  font-size: 8.5px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  color: rgba(235, 227, 207, 0.75);
+  text-shadow: 1px 1px 0 var(--ink);
+  pointer-events: none;
+}
+
+/* Right Armored Combat Cluster */
+.touch-combat-cluster {
+  position: fixed;
+  right: max(12px, env(safe-area-inset-right));
+  bottom: max(14px, env(safe-area-inset-bottom));
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+  pointer-events: none;
+}
+
+.touch-aux-row,
+.touch-primary-row {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  pointer-events: none;
+}
+
+.touch-plate-btn {
+  pointer-events: auto;
+  touch-action: none;
+  min-width: 68px;
+  padding: 7px 9px;
+  background: rgba(46, 52, 42, 0.88);
+  color: var(--paper);
+  border: 2px solid var(--ink);
+  box-shadow: 3px 3px 0 var(--ink);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  cursor: pointer;
+}
+
+.touch-plate-btn:active,
+.touch-plate-btn.pressed {
+  transform: translate(2px, 2px);
+  box-shadow: 1px 1px 0 var(--ink);
+}
+
+.touch-plate-btn .tp-main {
+  font-family: var(--font-display);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  line-height: 1.05;
+}
+
+.touch-plate-btn .tp-sub {
+  font-family: var(--font-mono);
+  font-size: 8px;
+  font-weight: 700;
+  color: var(--text-muted);
+  letter-spacing: 0.05em;
+}
+
+.touch-lock-btn.locked {
+  background: var(--brass);
+  color: var(--ink);
+}
+.touch-lock-btn.locked .tp-sub {
+  color: var(--ink);
+}
+
+.touch-skill-btn {
+  border-top: 3px solid var(--skill-accent, var(--brass));
+}
+.touch-skill-btn.ready {
+  background: rgba(58, 76, 48, 0.92);
+}
+.touch-skill-btn.ready .tp-sub {
+  color: #b7f09a;
+}
+.touch-skill-btn.active-state {
+  background: var(--brass);
+  color: var(--ink);
+}
+.touch-skill-btn.active-state .tp-sub {
+  color: var(--ink);
+}
+
+.touch-drift-btn {
+  min-width: 64px;
+  height: 58px;
+  border-bottom: 3px solid #6fa7cf;
+}
+.touch-drift-btn.active-state {
+  background: #3d6b8a;
+  color: #ffffff;
+}
+.touch-drift-btn.overheat {
+  border-bottom-color: var(--red);
+  opacity: 0.72;
+}
+
+.touch-fire-pad {
+  pointer-events: auto;
+  touch-action: none;
+  position: relative;
+  width: 96px;
+  height: 96px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 38% 34%, #de5744 0%, #b53424 72%, #8c2317 100%);
+  color: var(--paper);
+  border: 3px solid var(--ink);
+  box-shadow: 0 5px 18px rgba(0, 0, 0, 0.55), inset 0 0 0 2px rgba(235, 227, 207, 0.32);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  cursor: pointer;
+}
+
+.touch-fire-pad.pressed {
+  transform: scale(0.94);
+  filter: brightness(1.12);
+}
+
+.touch-fire-pad.reloading {
+  opacity: 0.84;
+}
+
+.fire-pad-ring {
+  position: absolute;
+  inset: 6px;
+  border-radius: 50%;
+  border: 1.5px dashed rgba(235, 227, 207, 0.45);
+  pointer-events: none;
+}
+
+.fire-pad-lbl {
+  font-family: var(--font-display);
+  font-size: 16px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  line-height: 1;
+}
+
+.fire-pad-sub {
+  font-family: var(--font-mono);
+  font-size: 7px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  opacity: 0.85;
+}
+
+/* Scrollable modal ergonomics on phones */
+.dossier-binder,
+.skill-tree-panel,
+.config-drawer {
+  touch-action: pan-y;
+  -webkit-overflow-scrolling: touch;
+}
+
+/* Portrait phones: keep gauges & touch pads ultra-clean with zero overlap */
+@media (max-width: 520px) {
+  body.touch-active .gauge-panel {
+    position: fixed;
+    top: calc(max(8px, env(safe-area-inset-top)) + 86px);
+    left: max(10px, env(safe-area-inset-left));
+    width: 132px;
+  }
+
+  body.touch-active .right-cluster {
+    top: calc(max(8px, env(safe-area-inset-top)) + 86px);
+  }
+
+  .touch-drive-zone {
+    width: 132px;
+    height: 132px;
+  }
+
+  .touch-stick-base {
+    width: 108px;
+    height: 108px;
+  }
+
+  .touch-fire-pad {
+    width: 86px;
+    height: 86px;
+  }
+
+  .touch-plate-btn {
+    min-width: 60px;
+    padding: 6px 7px;
+  }
+
+  .title-poster {
+    padding: 14px;
+  }
+
+  .title-blurb {
+    font-size: 12px;
+  }
+}
+
+/* Compact landscape phone height (< 460px tall) */
+@media (max-height: 460px) {
+  body.touch-active .touch-drive-zone {
+    width: 126px;
+    height: 126px;
+    bottom: max(8px, env(safe-area-inset-bottom));
+  }
+  body.touch-active .touch-stick-base {
+    width: 104px;
+    height: 104px;
+  }
+  body.touch-active .touch-combat-cluster {
+    bottom: max(8px, env(safe-area-inset-bottom));
+    gap: 6px;
+  }
+  body.touch-active .touch-fire-pad {
+    width: 82px;
+    height: 82px;
+  }
+  body.touch-active .touch-drift-btn {
+    height: 48px;
+  }
+  body.touch-active #radar-canvas {
+    width: 58px;
+    height: 58px;
+  }
+  #title-overlay {
+    padding: 12px 18px;
+    align-items: center;
+  }
+  .title-poster {
+    max-width: 380px;
+    padding: 12px 16px;
+    gap: 6px;
+  }
+  .title-wordmark {
+    font-size: 28px;
+  }
+  .title-blurb {
+    font-size: 11.5px;
+    line-height: 1.3;
+  }
+  .garage-dock {
+    padding: 6px 10px;
+    gap: 6px;
+  }
+  .dock-plate {
+    padding: 5px 8px;
+  }
 }
 
 @media (max-width: 470px) {
