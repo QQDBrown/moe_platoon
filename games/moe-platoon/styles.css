@@ -322,6 +322,7 @@ html, body {
   align-items: center;
   gap: 6px;
   padding: 6px 11px;
+  text-decoration: none;
   border: 2px solid var(--ink);
   box-shadow: 3px 3px 0 var(--ink);
   font-family: var(--font-display);
@@ -1218,6 +1219,10 @@ kbd {
   font-family: var(--font-mono);
   font-size: 9.5px;
   font-weight: 700;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   padding: 5px 4px;
   cursor: pointer;
 }

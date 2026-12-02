@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MOE PLATOON — Armored Girls vs. Bug Legion</title>
+  <link rel="stylesheet" href="./styles.css" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "./vendor/three.module.min.js"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div id="canvas-wrap"></div>
+  <div id="damage-flash"></div>
+
+  <!-- ======================================================================
+       LIVE 3D DIORAMA TITLE SCREEN (Asymmetrical Field Poster — Zero AI Slop!)
+       ====================================================================== -->
+  <section id="title-overlay" aria-label="Moe Platoon Title Screen">
+    <div class="title-poster">
+      <div class="title-eyebrow">
+        <span class="hazard-tag-sm"></span>
+        <span>FIELD BETA 0.4 // IRONWOOD COMPOUND</span>
+      </div>
+      <h1 class="title-wordmark">MOE PLATOON</h1>
+      <p class="title-blurb">
+        The bugs didn't stop at the border wall. Heavy armor costs money, experienced crews are gone, and HQ handed the keys to five stubborn academy girls with oversized tank hatches. Check your breech, roll up to the VTOL pad, and push them back.
+      </p>
+      <div class="title-actions">
+        <button class="plate-btn btn-deploy btn-title-play" id="btn-title-start">
+          <svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><polygon points="3,2 14,8 3,14" fill="currentColor"/></svg>
+          <span id="title-start-lbl">ROLL OUT</span>
+        </button>
+        <button class="plate-btn btn-steel hidden" id="btn-title-reset" title="Clear local save and start fresh">NEW CAMPAIGN</button>
+        <a class="plate-btn btn-steel arcade-return-btn" href="../../" title="Return to QQDBROWN Arcade">◀ ARCADE</a>
+      </div>
+      <div class="title-foot">
+        WASD DRIVE · MOUSE OR ARROWS AIM · Q SIGHT · E SKILL · SHIFT DRIFT
+      </div>
+    </div>
+  </section>
+
+  <!-- Projected 3D Ballistic Sight Lock Bracket & Predictive Lead Diamond -->
+  <div id="lock-reticle" class="hidden" aria-hidden="true">
+    <div class="lock-box">
+      <span class="lk-c tl"></span><span class="lk-c tr"></span>
+      <span class="lk-c bl"></span><span class="lk-c br"></span>
+      <span class="lk-dot"></span>
+    </div>
+    <div class="lock-tag" id="lock-tag">SIGHT // WASP FLIER · 42M</div>
+  </div>
+  <div id="lead-pip" class="hidden" aria-hidden="true"></div>
+
+  <!-- ======================================================================
+       CONVEYANCE-FIRST TACTICAL HUD (Hidden during Title Screen!)
+       ====================================================================== -->
+  <div id="hud-root" class="hidden">
+    <header class="hud-top">
+      <div class="hud-group hud-left">
+        <div class="unit-plate">
+          <span class="unit-swatch" id="hud-commander-dot"></span>
+          <div class="unit-lines">
+            <div class="unit-title" id="hud-tank-name">CENTURION MK.I</div>
+            <div class="unit-sub" id="hud-commander-sub">ALICE // 1ST PLATOON</div>
+          </div>
+        </div>
+
+        <div class="wave-plate" id="wave-plate">
+          <span class="wave-code" id="wave-label">HQ-00</span>
+          <span class="wave-sep">/</span>
+          <span class="bug-count" id="bugs-remaining">BASE</span>
+          <span class="bug-unit" id="obj-unit">IRONWOOD</span>
+        </div>
+      </div>
+
+      <div class="hud-group hud-right">
+        <div class="switch-rack" role="group" aria-label="Control Mode">
+          <button class="switch-btn active" data-mode="mouse" title="Mouse Tactical 3/4 Mode (M)">
+            <svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><rect x="4" y="2" width="8" height="12" rx="4" fill="none" stroke="currentColor" stroke-width="1.6"/><line x1="8" y1="2" x2="8" y2="6.5" stroke="currentColor" stroke-width="1.6"/></svg>
+            <span>MOUSE</span>
+          </button>
+          <button class="switch-btn" data-mode="keyboard" title="Keyboard Chase Auto-Turn Mode (M)">
+            <svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><rect x="1.5" y="4" width="13" height="8" fill="none" stroke="currentColor" stroke-width="1.6"/><line x1="4" y1="7" x2="6" y2="7" stroke="currentColor" stroke-width="1.5"/><line x1="7.5" y1="7" x2="9.5" y2="7" stroke="currentColor" stroke-width="1.5"/><line x1="11" y1="7" x2="12" y2="7" stroke="currentColor" stroke-width="1.5"/><line x1="5" y1="9.5" x2="11" y2="9.5" stroke="currentColor" stroke-width="1.5"/></svg>
+            <span>KEYS</span>
+          </button>
+        </div>
+
+        <button class="plate-btn btn-steel" id="inspect-toggle" title="360 Inspect Camera (C)">INSPECT</button>
+
+        <button class="plate-icon-btn" id="sound-toggle" title="Mute / Unmute Audio" aria-label="Toggle Sound">
+          <svg class="ico" id="ico-sound-on" viewBox="0 0 16 16"><path d="M2 6h3l4-3v10l-4-3H2V6z" fill="currentColor"/><path d="M11.5 5.2a4 4 0 010 5.6M13.5 3.2a6.8 6.8 0 010 9.6" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>
+          <svg class="ico hidden" id="ico-sound-off" viewBox="0 0 16 16"><path d="M2 6h3l4-3v10l-4-3H2V6z" fill="currentColor"/><path d="M11 5.5l4 5m0-5l-4 5" stroke="currentColor" stroke-width="1.7"/></svg>
+        </button>
+
+        <button class="plate-icon-btn" id="studio-toggle" title="Field Config & Performance" aria-label="Settings">
+          <svg class="ico" viewBox="0 0 16 16"><path d="M2 4h12M2 8h12M2 12h12" stroke="currentColor" stroke-width="1.6"/><rect x="4" y="2.5" width="3" height="3" fill="currentColor"/><rect x="9.5" y="6.5" width="3" height="3" fill="currentColor"/><rect x="5.5" y="10.5" width="3" height="3" fill="currentColor"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Center Diegetic Context Stack -->
+    <div class="hud-center-stack">
+      <div class="boss-bar-plate hidden" id="boss-bar-wrap">
+        <div class="boss-bar-head">
+          <span id="boss-bar-name">BROODLORD APEX</span>
+          <span id="boss-bar-hp">460 / 460</span>
+        </div>
+        <div class="boss-bar-track"><div class="boss-bar-fill" id="boss-bar-fill"></div></div>
+      </div>
+
+      <div class="commendation-toast hidden" id="commendation-toast">
+        <div class="comm-stamp" id="comm-stamp">CENTURION // LEVEL 2</div>
+        <div class="comm-title" id="comm-title">+1 SKILL POINT EARNED</div>
+        <div class="comm-detail" id="comm-detail">ROLL INTO THE HANGAR BAY TO UPGRADE SKILL TREE</div>
+      </div>
+
+      <div class="wave-banner hidden" id="wave-banner">
+        <div class="wave-banner-title" id="wave-banner-title">FORWARD BASE IRONWOOD</div>
+        <div class="wave-banner-sub" id="wave-banner-sub">VTOL PAD (LEFT) · LIVE RANGE (AHEAD) · HANGAR BAY (RIGHT)</div>
+      </div>
+
+      <button class="vtol-prompt hidden" id="vtol-prompt" title="Board VTOL Dropship (F)">
+        <span class="hazard-tag-sm"></span>
+        <span>BOARD VTOL DROPSHIP — CAMPAIGN DISPATCH</span>
+        <kbd>F</kbd>
+      </button>
+
+      <button class="vtol-prompt hangar-prompt hidden" id="hangar-prompt" title="Enter Armored Hangar Bay (F / G)">
+        <span class="hazard-tag-sm"></span>
+        <span id="hangar-prompt-lbl">ENTER HANGAR BAY — CREW &amp; SKILL TREES</span>
+        <kbd>F</kbd>
+      </button>
+    </div>
+
+    <footer class="hud-bottom">
+      <div class="hud-bottom-row">
+        <div class="combat-cluster">
+          <button class="ability-plate ready" id="ability-btn" title="Commander Special Ability (E)">
+            <div class="ability-glyph" id="ability-icon"></div>
+            <div class="ability-meta">
+              <div class="ability-name" id="ability-name">RAPID VOLLEY</div>
+              <div class="ability-status" id="ability-status">READY [E]</div>
+            </div>
+            <div class="ability-track"><div class="ability-fill" id="ability-bar"></div></div>
+          </button>
+
+          <button class="lock-btn" id="lock-toggle-btn" title="Ballistic Target Sight Lock / Cycle (Q)">
+            <svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M8 1v3M8 12v3M1 8h3M12 8h3" stroke="currentColor" stroke-width="1.6"/></svg>
+            <div class="lock-btn-meta">
+              <span class="lock-btn-lbl">SIGHT</span>
+              <span class="lock-btn-sub" id="lock-btn-sub">[Q] 58M</span>
+            </div>
+          </button>
+
+          <div class="gauge-panel">
+            <div class="gauge-row">
+              <span class="gauge-lbl">HULL</span>
+              <div class="gauge-track"><div class="gauge-fill fill-hull" id="hull-bar"></div></div>
+              <span class="gauge-num" id="hull-num">115</span>
+            </div>
+            <div class="gauge-row">
+              <span class="gauge-lbl">BREECH</span>
+              <div class="gauge-track"><div class="gauge-fill fill-shell" id="reload-bar"></div></div>
+            </div>
+            <div class="gauge-row">
+              <span class="gauge-lbl" id="drift-label">DRIFT</span>
+              <div class="gauge-track"><div class="gauge-fill fill-drift" id="boost-bar"></div></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="right-cluster">
+          <div class="hint-cluster">
+            <div class="controls-plate" id="controls-strip"></div>
+            <button class="plate-btn btn-steel help-btn" id="help-toggle">KEYS</button>
+          </div>
+
+          <div class="radar-frame" title="Tactical Fairway Radar">
+            <canvas id="radar-canvas" width="132" height="132"></canvas>
+            <div class="radar-foot" id="radar-foot">HQ-00</div>
+          </div>
+        </div>
+      </div>
+    </footer>
+  </div>
+
+  <!-- ======================================================================
+       VTOL 5-CAMPAIGN SORTIE DISPATCH (15 Operations Across 5 Theaters!)
+       ====================================================================== -->
+  <div class="dossier-overlay hidden" id="mission-modal">
+    <div class="dossier-binder">
+      <header class="dossier-head">
+        <div class="dossier-head-left">
+          <span class="hazard-tag"></span>
+          <div>
+            <div class="dossier-title">VTOL CAMPAIGN DISPATCH</div>
+            <div class="dossier-sub" id="campaign-reward-note">CLEARING CAMPAIGN I UNLOCKS COMMANDER SORA &amp; DESERT FRONT</div>
+          </div>
+        </div>
+        <div class="dossier-head-actions">
+          <button class="plate-btn btn-steel" id="mission-close">STEP OFF PAD [ESC]</button>
+        </div>
+      </header>
+
+      <nav class="campaign-tabs" id="campaign-tabs" aria-label="Campaigns"></nav>
+
+      <div class="mission-grid mission-grid-3" id="mission-grid"></div>
+
+      <footer class="dossier-foot">
+        <div class="dossier-loadout" id="dossier-loadout">UNIT: CENTURION MK.I [LV.1] // ALICE [LV.1]</div>
+      </footer>
+    </div>
+  </div>
+
+  <!-- ======================================================================
+       DEDICATED 3D MILITARY HANGAR + INTERACTIVE BRANCHING SKILL TREES!
+       ====================================================================== -->
+  <div id="garage-hud" class="hidden">
+    <header class="garage-hud-top">
+      <div class="hangar-plate">
+        <span class="hazard-tag"></span>
+        <div>
+          <div class="hangar-title">SECTOR HANGAR BAY</div>
+          <div class="hangar-sub">SELECT CREW OR VEHICLE IN 3D // SPEND EARNED SP IN SKILL TREES</div>
+        </div>
+      </div>
+
+      <div class="hangar-top-actions">
+        <button class="plate-btn btn-brass" id="btn-toggle-skills" title="Open Unit Skill Trees (T)">
+          <svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="3" r="2" fill="currentColor"/><circle cx="3.5" cy="12" r="2" fill="currentColor"/><circle cx="12.5" cy="12" r="2" fill="currentColor"/><path d="M8 5v3M8 8L3.5 10M8 8l4.5 2" stroke="currentColor" stroke-width="1.6"/></svg>
+          <span id="btn-skills-lbl">SKILL TREES</span>
+        </button>
+
+        <button class="plate-btn btn-deploy" id="garage-deploy" title="Roll Out to Forward Base (G / Esc)">
+          <svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><polygon points="3,2 14,8 3,14" fill="currentColor"/></svg>
+          <span>ROLL OUT</span>
+          <kbd>G</kbd>
+        </button>
+      </div>
+    </header>
+
+    <!-- Interactive Branching Skill Tree Blueprint Drawer inside 3D Hangar -->
+    <aside class="skill-tree-panel hidden" id="skill-tree-panel">
+      <div class="st-head">
+        <div class="st-tabs">
+          <button class="st-tab active" data-st="tank" id="st-tab-tank">TANK TREE</button>
+          <button class="st-tab" data-st="cmd" id="st-tab-cmd">CREW TREE</button>
+        </div>
+        <div class="st-sp-wrap">
+          <span class="st-sp-badge" id="st-sp-badge">0 SP</span>
+          <button class="mini-x" id="st-close" aria-label="Close">X</button>
+        </div>
+      </div>
+
+      <div class="st-unit-meta">
+        <span id="st-unit-name">CENTURION MK.I · LV.1</span>
+        <button class="st-respec-btn" id="st-respec">RESPEC</button>
+      </div>
+
+      <div class="st-diagram" id="st-diagram"></div>
+    </aside>
+
+    <footer class="garage-dock">
+      <div class="dock-plate">
+        <div class="dock-head">
+          <span class="dock-lbl" id="dock-cmd-rank">COMMANDER [LV.1]</span>
+          <span class="dock-val" id="dock-cmd-ability">RAPID VOLLEY // 55% faster reload (5s)</span>
+        </div>
+        <div class="chip-grid chip-grid-5" id="garage-cmd-chips"></div>
+        <div class="mastery-strip">
+          <span class="mastery-txt" id="dock-cmd-mastery">LV.1 (0/220 XP)</span>
+          <div class="mastery-bar"><div class="mastery-fill" id="dock-cmd-bar"></div></div>
+        </div>
+      </div>
+
+      <div class="dock-plate">
+        <div class="dock-head">
+          <span class="dock-lbl" id="dock-tank-rank">ARMORED UNIT [LV.1]</span>
+          <div class="dock-stats" id="dock-tank-stats"></div>
+        </div>
+        <div class="chip-grid" id="garage-tank-chips"></div>
+        <div class="mastery-strip">
+          <span class="mastery-txt" id="dock-tank-mastery">LV.1 (0/220 XP)</span>
+          <div class="mastery-bar"><div class="mastery-fill" id="dock-tank-bar"></div></div>
+        </div>
+      </div>
+    </footer>
+  </div>
+
+  <!-- Defeated / Mission Clear Field Stamps -->
+  <div class="defeat-overlay hidden" id="defeat-overlay">
+    <div class="defeat-card">
+      <div class="defeat-stamp" id="outcome-stamp">HULL DISABLED</div>
+      <div class="defeat-stats" id="defeat-stats">C1-1 // 00 BUGS ELIMINATED</div>
+      <div class="defeat-actions">
+        <button class="plate-btn btn-deploy" id="btn-retry-mission">RETRY [R]</button>
+        <button class="plate-btn btn-steel" id="btn-outcome-base">EXTRACT TO BASE</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Graphics Quality, Telemetry & Beta Playtest Config Drawer -->
+  <aside class="config-drawer hidden" id="studio-drawer">
+    <div class="config-head">
+      <span>FIELD CONFIG</span>
+      <button class="mini-x" id="studio-close" aria-label="Close">X</button>
+    </div>
+
+    <div class="telemetry-box" id="perf-readout">FPS -- | CALLS -- | TRIS --</div>
+
+    <div class="config-block">
+      <div class="config-lbl">HARDWARE QUALITY</div>
+      <div class="seg-rack" id="opt-quality">
+        <button class="seg-opt" data-val="potato">POTATO</button>
+        <button class="seg-opt active" data-val="fast">FAST</button>
+        <button class="seg-opt" data-val="high">HIGH</button>
+      </div>
+    </div>
+
+    <label class="config-check">
+      <span>INK OUTLINES</span>
+      <input type="checkbox" id="opt-outlines" checked />
+    </label>
+
+    <div class="config-block">
+      <div class="config-lbl">SUSPENSION</div>
+      <div class="seg-rack" id="opt-susp">
+        <button class="seg-opt" data-val="crisp">STIFF</button>
+        <button class="seg-opt active" data-val="balanced">HEAVY</button>
+        <button class="seg-opt" data-val="bouncy">SOFT</button>
+      </div>
+    </div>
+
+    <label class="config-check">
+      <span>BETA: UNLOCK ALL + SORA</span>
+      <input type="checkbox" id="opt-beta-unlock" />
+    </label>
+
+    <div class="config-block">
+      <div class="config-lbl">OPERATIONS</div>
+      <div class="seg-rack">
+        <button class="seg-opt" id="btn-cfg-base">BASE HQ-00</button>
+        <button class="seg-opt" id="btn-cfg-title">TITLE</button>
+        <a class="seg-opt seg-link" href="../../" title="Return to QQDBROWN Arcade">ARCADE</a>
+      </div>
+    </div>
+  </aside>
+
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>

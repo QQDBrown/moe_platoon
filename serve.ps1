@@ -8,18 +8,23 @@ $Prefix = "http://localhost:$Port/"
 $Listener.Prefixes.Add($Prefix)
 $Listener.Start()
 
-Write-Host "Chibi Tank Game server running at $Prefix (Ctrl+C to stop)"
+Write-Host "QQDBROWN ARCADE server running at $Prefix (Ctrl+C to stop)"
 
 $MimeTypes = @{
-    ".html" = "text/html; charset=utf-8"
-    ".css"  = "text/css; charset=utf-8"
-    ".js"   = "application/javascript; charset=utf-8"
-    ".mjs"  = "application/javascript; charset=utf-8"
-    ".json" = "application/json; charset=utf-8"
-    ".png"  = "image/png"
-    ".jpg"  = "image/jpeg"
-    ".svg"  = "image/svg+xml"
-    ".ico"  = "image/x-icon"
+    ".html"  = "text/html; charset=utf-8"
+    ".css"   = "text/css; charset=utf-8"
+    ".js"    = "application/javascript; charset=utf-8"
+    ".mjs"   = "application/javascript; charset=utf-8"
+    ".json"  = "application/json; charset=utf-8"
+    ".png"   = "image/png"
+    ".jpg"   = "image/jpeg"
+    ".jpeg"  = "image/jpeg"
+    ".webp"  = "image/webp"
+    ".svg"   = "image/svg+xml"
+    ".ico"   = "image/x-icon"
+    ".woff2" = "font/woff2"
+    ".wav"   = "audio/wav"
+    ".mp3"   = "audio/mpeg"
 }
 
 try {
@@ -28,7 +33,8 @@ try {
         $Request = $Context.Request
         $Response = $Context.Response
 
-        $RelPath = [Uri]::UnescapeDataString($Request.Url.AbsolutePath.TrimStart('/'))
+        $RawPath = $Request.Url.AbsolutePath
+        $RelPath = [Uri]::UnescapeDataString($RawPath.TrimStart('/'))
         if ([string]::IsNullOrWhiteSpace($RelPath)) { $RelPath = "index.html" }
 
         $FullPath = [System.IO.Path]::GetFullPath((Join-Path $Root $RelPath))
@@ -36,6 +42,17 @@ try {
             $Response.StatusCode = 403
             $Response.Close()
             continue
+        }
+
+        # Match GitHub Pages directory handling: redirect /dir -> /dir/ and serve /dir/index.html
+        if (Test-Path $FullPath -PathType Container) {
+            if (-not $RawPath.EndsWith('/')) {
+                $Response.StatusCode = 301
+                $Response.Headers.Add("Location", "$RawPath/")
+                $Response.Close()
+                continue
+            }
+            $FullPath = Join-Path $FullPath "index.html"
         }
 
         if (Test-Path $FullPath -PathType Leaf) {
