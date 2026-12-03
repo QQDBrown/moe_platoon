@@ -29,9 +29,20 @@ const CABINETS = {
     accentRgb: [255, 46, 99],
     labels: ['LIVE // NEON SHRINE', 'LIVE // EMPEROR INFERNO'],
   },
+  vespera: {
+    id: 'vespera',
+    title: 'VESPERA',
+    kicker: 'CAB-03 // CSV-04 DRIFT VECTOR LOCKED',
+    href: './games/vespera/',
+    color: '#78acc9',
+    glow: 'rgba(120, 172, 201, 0.38)',
+    rgb: [120, 172, 201],
+    accentRgb: [212, 163, 89],
+    labels: ['LIVE // ANTARES RIM', 'LIVE // RING SCHEMATIC'],
+  },
 };
 
-const CAB_ORDER = ['moe', 'kurogane'];
+const CAB_ORDER = ['moe', 'kurogane', 'vespera'];
 let activeCab = 'moe';
 let launching = false;
 let sfxEnabled = (() => {
@@ -66,8 +77,8 @@ function playSwitchSfx(cabId) {
   const now = ctx.currentTime;
   const osc = ctx.createOscillator();
   const gain = ctx.createGain();
-  osc.type = 'square';
-  const base = cabId === 'moe' ? 392 : 523.25;
+  osc.type = cabId === 'vespera' ? 'triangle' : 'square';
+  const base = cabId === 'moe' ? 392 : cabId === 'kurogane' ? 523.25 : 587.33;
   osc.frequency.setValueAtTime(base, now);
   osc.frequency.exponentialRampToValueAtTime(base * 1.35, now + 0.045);
   gain.gain.setValueAtTime(0.05, now);
@@ -118,6 +129,7 @@ function playCoinLaunchSfx() {
 const cabEls = {
   moe: document.querySelector('.cabinet[data-cab="moe"]'),
   kurogane: document.querySelector('.cabinet[data-cab="kurogane"]'),
+  vespera: document.querySelector('.cabinet[data-cab="vespera"]'),
 };
 
 const launchFlash = document.getElementById('launch-flash');
@@ -293,18 +305,25 @@ window.addEventListener('keydown', (e) => {
 
   if (key === 'arrowleft' || key === 'a') {
     e.preventDefault();
-    selectCabinet('moe');
-    cabEls.moe?.focus({ preventScroll: true });
+    const prevIdx = (CAB_ORDER.indexOf(activeCab) - 1 + CAB_ORDER.length) % CAB_ORDER.length;
+    const prevId = CAB_ORDER[prevIdx];
+    selectCabinet(prevId);
+    cabEls[prevId]?.focus({ preventScroll: true });
   } else if (key === 'arrowright' || key === 'd') {
     e.preventDefault();
-    selectCabinet('kurogane');
-    cabEls.kurogane?.focus({ preventScroll: true });
+    const nextIdx = (CAB_ORDER.indexOf(activeCab) + 1) % CAB_ORDER.length;
+    const nextId = CAB_ORDER[nextIdx];
+    selectCabinet(nextId);
+    cabEls[nextId]?.focus({ preventScroll: true });
   } else if (key === '1') {
     e.preventDefault();
     launchCabinet('moe');
   } else if (key === '2') {
     e.preventDefault();
     launchCabinet('kurogane');
+  } else if (key === '3') {
+    e.preventDefault();
+    launchCabinet('vespera');
   } else if (key === 'enter' || key === ' ') {
     // Let focused buttons handle their own Space/Enter clicks naturally
     if (document.activeElement?.tagName === 'BUTTON') return;
@@ -381,7 +400,7 @@ function initBackgroundGrid() {
     ctx.fillStyle = '#080a10';
     ctx.fillRect(0, 0, w, h);
 
-    const spotX = activeCab === 'moe' ? w * 0.28 : w * 0.72;
+    const spotX = activeCab === 'moe' ? w * 0.20 : activeCab === 'kurogane' ? w * 0.50 : w * 0.80;
     const spotGrad = ctx.createRadialGradient(spotX, h * 0.42, 20, spotX, h * 0.42, Math.max(w, h) * 0.62);
     spotGrad.addColorStop(0, `rgba(${r}, ${g}, ${b}, 0.13)`);
     spotGrad.addColorStop(0.55, `rgba(${ar}, ${ag}, ${ab}, 0.045)`);

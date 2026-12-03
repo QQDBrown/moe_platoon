@@ -6,8 +6,8 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="theme-color" content="#080a10" />
-  <title>QQDBROWN ARCADE — Play Moe Platoon &amp; Kurogane // Zero</title>
-  <meta name="description" content="QQDBROWN ARCADE — Zero-build WebGL 3D multi-game arcade featuring Moe Platoon and Kurogane // Zero." />
+  <title>QQDBROWN ARCADE — Moe Platoon, Kurogane // Zero &amp; Vespera</title>
+  <meta name="description" content="QQDBROWN ARCADE — Zero-build WebGL 3D multi-game arcade featuring Moe Platoon, Kurogane // Zero, and Vespera." />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Orbitron:wght@700;800;900&family=Silkscreen:wght@400;700&display=swap" rel="stylesheet" />
@@ -41,7 +41,7 @@
           <h1 class="brand-title">QQDBROWN ARCADE</h1>
           <div class="brand-sub">
             <span class="status-led" aria-hidden="true"></span>
-            <span>2 CABINETS ONLINE // DESKTOP + MOBILE TOUCH</span>
+            <span>3 CABINETS ONLINE // DESKTOP + MOBILE TOUCH</span>
           </div>
         </div>
       </div>
@@ -211,6 +211,82 @@
           </div>
         </div>
       </article>
+
+      <!-- ================================================================
+           CABINET 03 — VESPERA (Minimalist Deep-Space Observatory Palette)
+           ================================================================ -->
+      <article class="cabinet cab-vespera" data-cab="vespera" data-href="./games/vespera/" tabindex="0" aria-label="Cabinet 03: Vespera">
+        <div class="cab-marquee">
+          <div class="cab-marquee-top">
+            <span class="cab-id">CAB-03 // CSV-04</span>
+            <span class="cab-genre">SPACE COLONY SIM</span>
+          </div>
+          <div class="cab-title-row">
+            <h2 class="cab-title">VESPERA</h2>
+            <span class="cab-edition">THE LONG DRIFT</span>
+          </div>
+        </div>
+
+        <div class="cab-bezel">
+          <div class="cab-screen" data-reel="0">
+            <img
+              class="screen-shot shot-primary"
+              src="./assets/vespera-antares.jpg"
+              alt="Generation Ark CSV-04 Vespera drifting past the glowing crimson supergiant of Antares Rim"
+              loading="eager"
+            />
+            <img
+              class="screen-shot shot-secondary"
+              src="./assets/vespera-split.jpg"
+              alt="Vespera split observatory view showing the 3D ark alongside the live 6-sector Habitat Ring schematic"
+              loading="eager"
+            />
+            <div class="screen-scanlines" aria-hidden="true"></div>
+            <div class="screen-hud-top">
+              <span class="screen-badge" id="vespera-shot-badge">LIVE // ANTARES RIM</span>
+              <span class="screen-save-badge" id="vespera-meta-badge">180 LY · 7 EPOCHS</span>
+            </div>
+            <div class="screen-hud-bottom">
+              <button class="reel-toggle" type="button" data-toggle-reel="vespera" title="Switch Preview Frame (V)">
+                <span class="reel-pips">
+                  <i class="pip active"></i>
+                  <i class="pip"></i>
+                </span>
+                <span>SWAP VIEW</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="cab-body">
+          <p class="cab-desc">
+            Guide Generation Ark CSV-04 Vespera across 180 light-years and 7 cosmic epochs. Balance power across 6 habitat sectors, shape human ethos through literary dispatches, and reach Aurelia.
+          </p>
+
+          <ul class="cab-specs" aria-label="Vespera Highlights">
+            <li>3D OBSERVATORY</li>
+            <li>6-SECTOR RING SIM</li>
+            <li>21 DISPATCHES · 7 ENDINGS</li>
+          </ul>
+
+          <div class="cab-controls">
+            <span><kbd>DRAG</kbd> Orbit</span>
+            <span><kbd>SCROLL</kbd> Zoom</span>
+            <span><kbd>SPACE</kbd> Pause</span>
+            <span><kbd>V</kbd> Split Sim</span>
+          </div>
+
+          <div class="cab-actions">
+            <a class="play-btn play-btn-vespera" href="./games/vespera/" data-launch-cab="vespera">
+              <svg class="play-ico" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+                <polygon points="3,2 14,8 3,14" fill="currentColor" />
+              </svg>
+              <span>EMBARK // PLAY</span>
+              <kbd class="btn-key">3</kbd>
+            </a>
+          </div>
+        </div>
+      </article>
     </main>
 
     <!-- BOTTOM FLOOR CONTROL DECK -->
@@ -218,7 +294,7 @@
       <div class="deck-hints">
         <span><kbd>◀</kbd><kbd>▶</kbd> / <kbd>A</kbd><kbd>D</kbd> SWITCH CABINET</span>
         <span><kbd>ENTER</kbd> LAUNCH SELECTED</span>
-        <span><kbd>1</kbd> / <kbd>2</kbd> QUICK BOOT</span>
+        <span><kbd>1</kbd> / <kbd>2</kbd> / <kbd>3</kbd> QUICK BOOT</span>
         <span><kbd>V</kbd> SWAP SCREEN</span>
       </div>
       <div class="deck-meta">

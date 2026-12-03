@@ -4,7 +4,7 @@ Zero-build 3D WebGL multi-game arcade hosted on GitHub Pages at **https://qqdbro
 
 ## Cabinets Online
 
-Both games support **Desktop (Mouse & Keyboard)** and **Mobile Touch Phones (Portrait & Landscape)** with custom on-screen virtual joysticks, tactile combat buttons, and responsive HUDs.
+All three games support **Desktop (Mouse & Keyboard)** and **Mobile Touch Phones (Portrait & Landscape)** with responsive HUDs and touch-friendly controls.
 
 ### CAB-01 — MOE PLATOON (`./games/moe-platoon/`)
 A zero-build 3D cel-shaded anime tank action game built with Three.js and native ES Modules, tuned to run smoothly across `POTATO | FAST | HIGH` quality tiers.
@@ -17,6 +17,12 @@ A pixelated 3D techno-samurai horde-slayer built with Three.js and custom pixel-
 - **Fluid Melee + Dual Shoulder Auto-Turrets**: 4-hit laser katana combos, projectile deflection, Iai Dash flash-cuts, and Blade Storm overdrive.
 - **4 Procedurally Generated Realms**: Neon Cyber-Shrine, Emperor's Inferno, Glacial Carapace, and Verdant Overgrowth (with 4-phase wave arcs and Realm Bosses).
 - **Modular Synergy Loadouts**: Combine Weapons + Supply Cores to unlock ★ Red-Star Evolutions.
+
+### CAB-03 — VESPERA (`./games/vespera/`)
+A minimalist, atmospheric long-haul space colony civilization simulation (v1 minimal edition). Guide Generation Ark **CSV-04 Vespera** across **180 light-years** and **7 cosmic epochs** toward the ocean moon Aurelia.
+- **3D Observatory & Live 6-Sector Habitat Ring Simulation**: Orbit the generation ark in Three.js or switch to `SIM` / `SPLIT` architectural view with autonomous citizen motes and power flux conduits.
+- **Deep-Time Civilization Loop**: Balance Reactor Grid power across 6 sectors, choose flight postures, issue directives, and navigate 21 literary narrative dispatches leading to 7 multi-axis endings.
+- **Procedural Cosmic Soundscape**: Epoch-reactive Web Audio harmonic synth.
 
 ## Play Locally (Windows)
 Double-click `start.bat` (or run `powershell -ExecutionPolicy Bypass -File serve.ps1 -Port 8080`) and open `http://localhost:8080/`.

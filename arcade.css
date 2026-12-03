@@ -29,6 +29,12 @@
   --kuro-gold: #ffd166;
   --kuro-glow: rgba(0, 245, 255, 0.28);
 
+  /* Cabinet 03 — Vespera */
+  --vespera-sky: #78acc9;
+  --vespera-gold: #e6be78;
+  --vespera-bone: #e8e1d3;
+  --vespera-glow: rgba(120, 172, 201, 0.30);
+
   --font-display: 'Orbitron', sans-serif;
   --font-pixel: 'Silkscreen', monospace;
   --font-body: 'Chakra Petch', sans-serif;
@@ -122,7 +128,7 @@ body {
   position: relative;
   z-index: 2;
   min-height: 100dvh;
-  max-width: 1380px;
+  max-width: 1540px;
   margin: 0 auto;
   padding:
     max(clamp(12px, 1.8vh, 20px), env(safe-area-inset-top))
@@ -156,6 +162,10 @@ body[data-active-cab="kurogane"] .marquee-bar {
   border-top-color: var(--kuro-cyan);
 }
 
+body[data-active-cab="vespera"] .marquee-bar {
+  border-top-color: var(--vespera-sky);
+}
+
 .brand-lockup {
   display: flex;
   align-items: center;
@@ -185,6 +195,12 @@ body[data-active-cab="moe"] .brand-emblem {
   color: var(--moe-accent);
   border-color: rgba(223, 170, 66, 0.42);
   box-shadow: 0 0 16px rgba(223, 170, 66, 0.18);
+}
+
+body[data-active-cab="vespera"] .brand-emblem {
+  color: var(--vespera-sky);
+  border-color: rgba(120, 172, 201, 0.44);
+  box-shadow: 0 0 16px rgba(120, 172, 201, 0.22);
 }
 
 .brand-title {
@@ -295,13 +311,13 @@ kbd {
 }
 
 /* ==========================================================================
-   DUAL ARCADE CABINETS GRID
+   MULTI-CABINET ARCADE STAGE GRID (3-Up on Desktop, 2-Up Tablet, 1-Up Phone)
    ========================================================================== */
 .cabinet-stage {
   flex: 1;
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: clamp(14px, 2.2vw, 26px);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(12px, 1.5vw, 20px);
   align-items: stretch;
 }
 
@@ -338,6 +354,10 @@ kbd {
   background: linear-gradient(180deg, rgba(0, 245, 255, 0.08) 0%, transparent 45%);
 }
 
+.cab-vespera::before {
+  background: linear-gradient(180deg, rgba(120, 172, 201, 0.09) 0%, transparent 45%);
+}
+
 .cabinet.is-selected,
 .cabinet:hover {
   transform: translateY(-4px);
@@ -367,6 +387,15 @@ kbd {
     0 0 32px rgba(0, 245, 255, 0.24);
 }
 
+.cab-vespera.is-selected,
+.cab-vespera:hover,
+.cab-vespera:focus-visible {
+  border-color: var(--vespera-sky);
+  box-shadow:
+    0 18px 44px rgba(0, 0, 0, 0.65),
+    0 0 32px rgba(120, 172, 201, 0.25);
+}
+
 /* ==========================================================================
    CABINET ILLUMINATED MARQUEE TOP STRIP
    ========================================================================== */
@@ -389,6 +418,12 @@ kbd {
   border-bottom-color: rgba(0, 245, 255, 0.35);
 }
 
+.cab-vespera .cab-marquee {
+  background:
+    linear-gradient(90deg, rgba(120, 172, 201, 0.16) 0%, rgba(11, 16, 28, 0.65) 55%, rgba(212, 163, 89, 0.22) 100%);
+  border-bottom-color: rgba(120, 172, 201, 0.38);
+}
+
 .cab-marquee-top {
   display: flex;
   align-items: center;
@@ -408,6 +443,10 @@ kbd {
   color: var(--kuro-cyan);
 }
 
+.cab-vespera .cab-id {
+  color: var(--vespera-sky);
+}
+
 .cab-genre {
   color: #cbd5e7;
 }
@@ -423,10 +462,10 @@ kbd {
 .cab-title {
   margin: 0;
   font-family: var(--font-display);
-  font-size: clamp(20px, 2.2vw, 28px);
+  font-size: clamp(18px, 1.75vw, 24px);
   font-weight: 900;
-  letter-spacing: 0.08em;
-  line-height: 1.05;
+  letter-spacing: 0.07em;
+  line-height: 1.08;
 }
 
 .cab-moe .cab-title {
@@ -437,6 +476,11 @@ kbd {
 .cab-kurogane .cab-title {
   color: #ffffff;
   text-shadow: 0 0 16px rgba(0, 245, 255, 0.5), 2px 2px 0 rgba(255, 46, 99, 0.55);
+}
+
+.cab-vespera .cab-title {
+  color: var(--vespera-bone);
+  text-shadow: 0 0 18px rgba(120, 172, 201, 0.45), 2px 2px 0 rgba(12, 16, 26, 0.9);
 }
 
 .cab-edition {
@@ -455,6 +499,11 @@ kbd {
 .cab-kurogane .cab-edition {
   color: var(--kuro-crimson);
   background: rgba(12, 8, 22, 0.78);
+}
+
+.cab-vespera .cab-edition {
+  color: var(--vespera-gold);
+  background: rgba(8, 12, 22, 0.8);
 }
 
 /* ==========================================================================
@@ -482,6 +531,11 @@ kbd {
 .cab-kurogane.is-selected .cab-screen,
 .cab-kurogane:hover .cab-screen {
   border-color: rgba(0, 245, 255, 0.55);
+}
+
+.cab-vespera.is-selected .cab-screen,
+.cab-vespera:hover .cab-screen {
+  border-color: rgba(120, 172, 201, 0.62);
 }
 
 .screen-shot {
@@ -565,6 +619,11 @@ kbd {
   color: var(--kuro-cyan);
 }
 
+.cab-vespera .screen-save-badge {
+  border-color: rgba(230, 190, 120, 0.55);
+  color: var(--vespera-gold);
+}
+
 .screen-hud-bottom {
   position: absolute;
   bottom: 8px;
@@ -615,6 +674,11 @@ kbd {
   box-shadow: 0 0 6px var(--kuro-cyan);
 }
 
+.cab-vespera .reel-pips .pip.active {
+  background: var(--vespera-sky);
+  box-shadow: 0 0 6px var(--vespera-sky);
+}
+
 /* ==========================================================================
    CABINET BODY: BLURB, SPEC CHIPS, CONTROLS & PLAY DECK
    ========================================================================== */
@@ -628,8 +692,8 @@ kbd {
 
 .cab-desc {
   margin: 0;
-  font-size: 13.5px;
-  line-height: 1.44;
+  font-size: 12.8px;
+  line-height: 1.42;
   color: #ccd6e8;
   font-weight: 500;
 }
@@ -659,6 +723,10 @@ kbd {
 
 .cab-kurogane .cab-specs li {
   border-left: 3px solid var(--kuro-cyan);
+}
+
+.cab-vespera .cab-specs li {
+  border-left: 3px solid var(--vespera-sky);
 }
 
 .cab-controls {
@@ -742,6 +810,23 @@ kbd {
   border-color: rgba(5, 9, 20, 0.48);
 }
 
+.play-btn-vespera {
+  background: linear-gradient(135deg, #8ec2df 0%, #d4a359 100%);
+  color: #090d14;
+  border: 2px solid #efe4ce;
+  box-shadow: 0 6px 20px rgba(120, 172, 201, 0.28);
+}
+
+.play-btn-vespera:hover {
+  box-shadow: 0 8px 28px rgba(212, 163, 89, 0.45);
+}
+
+.play-btn-vespera .btn-key {
+  background: rgba(9, 13, 20, 0.22);
+  color: #090d14;
+  border-color: rgba(9, 13, 20, 0.48);
+}
+
 /* ==========================================================================
    BOTTOM CONTROL DECK FOOTER
    ========================================================================== */
@@ -802,7 +887,14 @@ kbd {
 /* ==========================================================================
    RESPONSIVE BREAKPOINTS
    ========================================================================== */
-@media (max-width: 920px) {
+@media (max-width: 1120px) {
+  .cabinet-stage {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+  }
+}
+
+@media (max-width: 760px) {
   .cabinet-stage {
     grid-template-columns: 1fr;
     gap: 18px;

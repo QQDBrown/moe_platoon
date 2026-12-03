@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="theme-color" content="#05070b" />
+  <title>VESPERA — The Long Drift</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=Inter:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div id="app" class="mode-3d is-prelude">
+    <!-- ==================== TOP TELEMETRY STRIP ==================== -->
+    <header id="top-bar" class="top-bar">
+      <div class="top-group top-identity">
+        <span class="vessel-dot"></span>
+        <span class="vessel-code">CSV-04 VESPERA</span>
+        <span class="sep">/</span>
+        <span id="hud-epoch-label" class="epoch-crumb">EPOCH I · THE SOLAR WAKE</span>
+      </div>
+
+      <div class="top-group top-chronometer">
+        <div class="chrono-cell">
+          <span class="micro-label">DISTANCE</span>
+          <span id="hud-distance" class="mono-readout">000.4 <span class="unit">/ 180.0 LY</span></span>
+        </div>
+        <span class="v-rule"></span>
+        <div class="chrono-cell">
+          <span class="micro-label">EPOCH CLOCK</span>
+          <span id="hud-year" class="mono-readout">YEAR 001</span>
+        </div>
+        <span class="v-rule"></span>
+        <div class="chrono-cell">
+          <span class="micro-label">LINEAGE</span>
+          <span id="hud-gen" class="mono-readout">GEN I · THE DEPARTED</span>
+        </div>
+      </div>
+
+      <div class="top-group top-controls">
+        <div class="segmented" role="group" aria-label="Drift Pace">
+          <button id="btn-pace-0" class="seg-btn" title="Pause (Space)">II</button>
+          <button id="btn-pace-1" class="seg-btn active" title="1x Serene Drift (1)">1×</button>
+          <button id="btn-pace-3" class="seg-btn" title="3x Passage (2)">3×</button>
+          <button id="btn-pace-8" class="seg-btn" title="8x Century Drift (3)">8×</button>
+        </div>
+
+        <div class="segmented" role="group" aria-label="Viewport Mode">
+          <button id="btn-view-3d" class="seg-btn active" title="3D Observatory">3D</button>
+          <button id="btn-view-sim" class="seg-btn" title="Colony Ring Simulation">SIM</button>
+          <button id="btn-view-split" class="seg-btn" title="Dual Split Observatory + Sim">SPLIT</button>
+        </div>
+
+        <button id="btn-chronicle" class="icon-pill" title="Ship Chronicle (C)">
+          LOG <span id="hud-chronicle-count" class="badge-num">1</span>
+        </button>
+        <button id="btn-audio" class="icon-pill" title="Toggle Cosmic Soundscape (M)">
+          AUDIO <span id="hud-audio-state" class="badge-state">OFF</span>
+        </button>
+        <a class="icon-pill arcade-pill" href="../../" title="Return to QQDBROWN Arcade">◀ ARCADE</a>
+      </div>
+    </header>
+
+    <!-- ==================== PRIMARY DUAL STAGE ==================== -->
+    <main id="stage" class="stage">
+      <!-- 3D Observatory Canvas -->
+      <section id="pane-3d" class="stage-pane pane-3d">
+        <div id="cosmos-mount" class="cosmos-mount"></div>
+
+        <!-- Subtle floating Epoch & Camera Observatory Overlay -->
+        <div class="viewport-chrome">
+          <div class="viewport-caption">
+            <div id="vp-epoch-sub" class="vp-sub">THE LAST WARMTH OF HOME</div>
+            <div id="vp-epoch-desc" class="vp-desc">Drifting past the amber dust halo of the Kuiper frontier.</div>
+          </div>
+
+          <div class="cam-bar" role="group" aria-label="Camera Presets">
+            <span class="cam-label">OPTICS</span>
+            <button class="cam-btn active" data-cam="grand">GRAND</button>
+            <button class="cam-btn" data-cam="ring">RING</button>
+            <button class="cam-btn" data-cam="prow">PROW</button>
+            <button class="cam-btn" data-cam="wide">WIDE</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Live 2D Architectural Colony Simulation View -->
+      <section id="pane-sim" class="stage-pane pane-sim">
+        <canvas id="colony-sim-canvas" class="colony-sim-canvas"></canvas>
+      </section>
+
+      <!-- Subtle Top Whisper Toast -->
+      <div id="whisper-toast" class="whisper-toast" aria-live="polite"></div>
+
+      <!-- Cinematic Epoch Transit Banner -->
+      <div id="epoch-banner" class="epoch-banner" aria-live="polite">
+        <div class="epoch-banner-roman" id="eb-roman">EPOCH II</div>
+        <div class="epoch-banner-rule"></div>
+        <h2 class="epoch-banner-title" id="eb-title">THE CINDER GIANT</h2>
+        <p class="epoch-banner-quote" id="eb-quote"></p>
+      </div>
+
+      <!-- Narrative Event Dispatch Slate -->
+      <aside id="dispatch-slate" class="dispatch-slate" aria-hidden="true">
+        <div class="dispatch-inner">
+          <div class="dispatch-meta">
+            <span id="ev-tag" class="dispatch-tag">ASTROMETRY // SIGNAL</span>
+            <span id="ev-stamp" class="dispatch-stamp mono-readout">YEAR 014 · 007.4 LY</span>
+          </div>
+          <h2 id="ev-title" class="dispatch-title">The Last Carrier Wave</h2>
+          <div id="ev-body" class="dispatch-body"></div>
+          <div class="dispatch-divider"><span>COUNCIL RESOLUTION</span></div>
+          <div id="ev-choices" class="dispatch-choices"></div>
+        </div>
+      </aside>
+
+      <!-- Ship's Chronicle Slide-Over Drawer -->
+      <aside id="chronicle-drawer" class="chronicle-drawer" aria-hidden="true">
+        <div class="drawer-head">
+          <div>
+            <div class="micro-label">ARCHIVAL RECORD</div>
+            <h3 class="drawer-title">Chronicle of the Drift</h3>
+          </div>
+          <button id="btn-close-chronicle" class="close-btn" aria-label="Close Chronicle">ESC</button>
+        </div>
+        <div id="chronicle-list" class="chronicle-list"></div>
+      </aside>
+    </main>
+
+    <!-- ==================== BOTTOM ARCHITECTURAL CONSOLE ==================== -->
+    <footer id="console-deck" class="console-deck" data-mobile-bay="vitals">
+      <!-- Mobile-only Bay Selector Tabs (hidden on desktop) -->
+      <nav class="mobile-bay-tabs" role="tablist" aria-label="Console Bays">
+        <button type="button" class="mob-bay-tab active" data-bay="vitals">TELEMETRY</button>
+        <button type="button" class="mob-bay-tab" data-bay="meridian">MERIDIAN</button>
+        <button type="button" class="mob-bay-tab" data-bay="sector">SECTORS</button>
+      </nav>
+
+      <!-- BAY 1: SHIP VITALS & POPULATION -->
+      <section class="console-bay bay-vitals">
+        <div class="bay-header">
+          <span class="bay-title">VESSEL TELEMETRY</span>
+          <span id="hud-pop-summary" class="mono-micro">1,850 AWAKE · 12,000 CRYO</span>
+        </div>
+        <div id="vitals-grid" class="vitals-grid"></div>
+      </section>
+
+      <!-- BAY 2: MERIDIAN STAR-RAIL & PROPULSION -->
+      <section class="console-bay bay-meridian">
+        <div class="bay-header">
+          <span class="bay-title">AURELIA MERIDIAN</span>
+          <span id="hud-velocity" class="mono-micro">+0.52 LY / YR</span>
+        </div>
+
+        <div class="star-rail-wrap">
+          <div class="star-rail-track">
+            <div id="star-rail-fill" class="star-rail-fill"></div>
+            <div id="star-rail-ship" class="star-rail-ship" title="CSV-04 Vespera"></div>
+          </div>
+          <div id="star-rail-epochs" class="star-rail-epochs"></div>
+        </div>
+
+        <div class="meridian-lower">
+          <div class="posture-group" role="group" aria-label="Flight Posture">
+            <button class="posture-btn" data-posture="silent">
+              <span class="p-name">SILENT DRIFT</span>
+              <span class="p-sub">RECOVER</span>
+            </button>
+            <button class="posture-btn active" data-posture="cruise">
+              <span class="p-name">STEADY CRUISE</span>
+              <span class="p-sub">BALANCED</span>
+            </button>
+            <button class="posture-btn" data-posture="overdrive">
+              <span class="p-name">FUSION BURN</span>
+              <span class="p-sub">FAST · STRAIN</span>
+            </button>
+          </div>
+
+          <div class="ethos-strip" id="ethos-strip"></div>
+        </div>
+      </section>
+
+      <!-- BAY 3: RING SECTOR COMMAND & DIRECTIVES -->
+      <section class="console-bay bay-sector">
+        <div class="bay-header">
+          <span class="bay-title">RING SECTOR COMMAND</span>
+          <span id="hud-grid-budget" class="mono-micro">GRID 11 / 11</span>
+        </div>
+
+        <div id="sector-tabs" class="sector-tabs"></div>
+
+        <div id="sector-inspector" class="sector-inspector">
+          <div class="sector-top">
+            <div>
+              <div id="insp-name" class="insp-name">II · THE COMMONS</div>
+              <div id="insp-sub" class="insp-sub">Generational Habitation & Plazas</div>
+            </div>
+            <div class="power-pips-wrap">
+              <span class="micro-label">POWER</span>
+              <div id="insp-pips" class="power-pips"></div>
+            </div>
+          </div>
+          <div class="sector-bottom">
+            <div id="insp-effect" class="insp-effect"></div>
+            <button id="btn-directive" class="directive-btn">
+              <span id="dir-label" class="dir-label">CONVENE ASSEMBLY</span>
+              <span id="dir-meta" class="dir-meta">-6 ENERGY</span>
+            </button>
+          </div>
+        </div>
+      </section>
+    </footer>
+
+    <!-- ==================== PRELUDE TITLE CURTAIN ==================== -->
+    <div id="prelude-overlay" class="prelude-overlay">
+      <div class="prelude-card">
+        <div class="prelude-eyebrow">GENERATION ARK CSV-04 // LONG-HAUL CIVILIZATION SIM</div>
+        <h1 class="prelude-title">VESPERA</h1>
+        <div class="prelude-rule"></div>
+        <p class="prelude-epigraph">
+          One hundred and eighty light-years. Seven cosmic epochs.<br />
+          Four hundred winters between a dying cradle and a promised dawn.
+        </p>
+
+        <div class="prelude-modes" role="group" aria-label="Voyage Difficulty">
+          <button class="mode-pill active" data-mode="contemplative">
+            <span class="mp-title">CONTEMPLATIVE</span>
+            <span class="mp-desc">Generous reserves · Focus on atmosphere &amp; narrative</span>
+          </button>
+          <button class="mode-pill" data-mode="crucible">
+            <span class="mp-title">CRUCIBLE</span>
+            <span class="mp-desc">Unforgiving entropy · Every kilowatt &amp; degree matters</span>
+          </button>
+        </div>
+
+        <div class="prelude-actions">
+          <button id="btn-embark" class="embark-btn">EMBARK ON THE LONG DRIFT</button>
+          <a class="embark-btn embark-btn-ghost" href="../../" title="Return to QQDBROWN Arcade">◀ ARCADE</a>
+        </div>
+        <div class="prelude-hint">DRAG VIEWPORT TO ORBIT · SCROLL / PINCH TO ZOOM · SOUND SYNTHESIZED LIVE</div>
+      </div>
+    </div>
+
+    <!-- ==================== EPILOGUE CURTAIN ==================== -->
+    <div id="epilogue-overlay" class="epilogue-overlay" aria-hidden="true">
+      <div class="epilogue-card">
+        <div id="epi-epithet" class="prelude-eyebrow">THE LUMINOUS ARCHIVISTS</div>
+        <h2 id="epi-title" class="epilogue-title">Dawn Over Aurelia</h2>
+        <div id="epi-subtitle" class="epilogue-subtitle"></div>
+        <div class="prelude-rule"></div>
+        <div id="epi-body" class="epilogue-body"></div>
+        <div id="epi-stats" class="epilogue-stats"></div>
+        <div class="prelude-actions">
+          <button id="btn-restart" class="embark-btn">LAUNCH A NEW VOYAGE</button>
+          <a class="embark-btn embark-btn-ghost" href="../../" title="Return to QQDBROWN Arcade">◀ ARCADE</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>
