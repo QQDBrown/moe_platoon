@@ -40,9 +40,20 @@ const CABINETS = {
     accentRgb: [212, 163, 89],
     labels: ['LIVE // ANTARES RIM', 'LIVE // RING SCHEMATIC'],
   },
+  cairn: {
+    id: 'cairn',
+    title: 'CAIRN & CROWN',
+    kicker: 'CAB-04 // SETTING THE HIGH TABLE',
+    href: './games/cairn-and-crown/',
+    color: '#5ab885',
+    glow: 'rgba(90, 184, 133, 0.38)',
+    rgb: [90, 184, 133],
+    accentRgb: [217, 88, 63],
+    labels: ['LIVE // TABLETOP BOARD'],
+  },
 };
 
-const CAB_ORDER = ['moe', 'kurogane', 'vespera'];
+const CAB_ORDER = ['moe', 'kurogane', 'vespera', 'cairn'];
 let activeCab = 'moe';
 let launching = false;
 let sfxEnabled = (() => {
@@ -77,8 +88,8 @@ function playSwitchSfx(cabId) {
   const now = ctx.currentTime;
   const osc = ctx.createOscillator();
   const gain = ctx.createGain();
-  osc.type = cabId === 'vespera' ? 'triangle' : 'square';
-  const base = cabId === 'moe' ? 392 : cabId === 'kurogane' ? 523.25 : 587.33;
+  osc.type = cabId === 'vespera' || cabId === 'cairn' ? 'triangle' : 'square';
+  const base = cabId === 'moe' ? 392 : cabId === 'kurogane' ? 523.25 : cabId === 'vespera' ? 587.33 : 440;
   osc.frequency.setValueAtTime(base, now);
   osc.frequency.exponentialRampToValueAtTime(base * 1.35, now + 0.045);
   gain.gain.setValueAtTime(0.05, now);
@@ -130,6 +141,7 @@ const cabEls = {
   moe: document.querySelector('.cabinet[data-cab="moe"]'),
   kurogane: document.querySelector('.cabinet[data-cab="kurogane"]'),
   vespera: document.querySelector('.cabinet[data-cab="vespera"]'),
+  cairn: document.querySelector('.cabinet[data-cab="cairn"]'),
 };
 
 const launchFlash = document.getElementById('launch-flash');
@@ -160,9 +172,10 @@ function selectCabinet(cabId, { silent = false } = {}) {
 
 function setCabinetReel(cabId, reelIndex, { silent = false } = {}) {
   const el = cabEls[cabId];
-  if (!el) return;
+  const cab = CABINETS[cabId];
+  if (!el || !cab || cab.labels.length < 2) return;
   const screen = el.querySelector('.cab-screen');
-  const next = reelIndex % 2;
+  const next = reelIndex % cab.labels.length;
   screen.dataset.reel = String(next);
 
   const pips = el.querySelectorAll('.reel-pips .pip');
@@ -170,7 +183,7 @@ function setCabinetReel(cabId, reelIndex, { silent = false } = {}) {
 
   const badge = document.getElementById(`${cabId}-shot-badge`);
   if (badge) {
-    badge.textContent = CABINETS[cabId].labels[next];
+    badge.textContent = cab.labels[next];
   }
 
   if (!silent) {
@@ -315,6 +328,12 @@ window.addEventListener('keydown', (e) => {
     const nextId = CAB_ORDER[nextIdx];
     selectCabinet(nextId);
     cabEls[nextId]?.focus({ preventScroll: true });
+  } else if (key === 'arrowup' || key === 'w' || key === 'arrowdown' || key === 's') {
+    e.preventDefault();
+    const idx = CAB_ORDER.indexOf(activeCab);
+    const swapId = CAB_ORDER[(idx + 2) % CAB_ORDER.length];
+    selectCabinet(swapId);
+    cabEls[swapId]?.focus({ preventScroll: true });
   } else if (key === '1') {
     e.preventDefault();
     launchCabinet('moe');
@@ -324,6 +343,9 @@ window.addEventListener('keydown', (e) => {
   } else if (key === '3') {
     e.preventDefault();
     launchCabinet('vespera');
+  } else if (key === '4') {
+    e.preventDefault();
+    launchCabinet('cairn');
   } else if (key === 'enter' || key === ' ') {
     // Let focused buttons handle their own Space/Enter clicks naturally
     if (document.activeElement?.tagName === 'BUTTON') return;
@@ -400,7 +422,7 @@ function initBackgroundGrid() {
     ctx.fillStyle = '#080a10';
     ctx.fillRect(0, 0, w, h);
 
-    const spotX = activeCab === 'moe' ? w * 0.20 : activeCab === 'kurogane' ? w * 0.50 : w * 0.80;
+    const spotX = activeCab === 'moe' || activeCab === 'vespera' ? w * 0.26 : w * 0.74;
     const spotGrad = ctx.createRadialGradient(spotX, h * 0.42, 20, spotX, h * 0.42, Math.max(w, h) * 0.62);
     spotGrad.addColorStop(0, `rgba(${r}, ${g}, ${b}, 0.13)`);
     spotGrad.addColorStop(0.55, `rgba(${ar}, ${ag}, ${ab}, 0.045)`);

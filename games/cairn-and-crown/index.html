@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="theme-color" content="#EFE6D2" />
+  <title>Cairn &amp; Crown — Tabletop Tactics</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Crimson+Pro:ital,wght@0,400;0,600;0,700;1,400&family=Fraunces:opsz,wght@9..144,600;9..144,700;9..144,800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <!-- Full-bleed Isometric Tabletop Canvas -->
+  <div id="stage">
+    <canvas id="boardCanvas"></canvas>
+  </div>
+
+  <!-- Top Turn Ledger -->
+  <header class="top-ledger">
+    <div class="ledger-block banner-score" id="p1ScoreBlock">
+      <div class="banner-swatch" id="p1Swatch"></div>
+      <div class="banner-meta">
+        <span class="banner-name" id="p1Name">The Crown Levy</span>
+        <span class="banner-sub" id="p1Sub">South · Player 1</span>
+      </div>
+      <div class="seal-track" id="p1Seals" title="Cairn Seals (5 to Win)"></div>
+    </div>
+
+    <div class="ledger-block ledger-center">
+      <div class="turn-badge">
+        <span class="turn-dot" id="turnDot"></span>
+        <span id="turnLabel">Turn 1 · South</span>
+      </div>
+      <div class="orders-cluster" title="Orders remaining this turn">
+        <span class="orders-label">Orders</span>
+        <div id="orderTokens" style="display:flex; gap:5px;"></div>
+      </div>
+    </div>
+
+    <div class="ledger-block banner-score" id="p2ScoreBlock">
+      <div class="seal-track" id="p2Seals" title="Cairn Seals (5 to Win)"></div>
+      <div class="banner-meta" style="text-align:right;">
+        <span class="banner-name" id="p2Name">The Red Tusk</span>
+        <span class="banner-sub" id="p2Sub">North · AI</span>
+      </div>
+      <div class="banner-swatch" id="p2Swatch"></div>
+    </div>
+
+    <div class="ledger-block toolbar-btns">
+      <button class="btn btn-icon" id="btnRotateL" title="Rotate Board Left (Q)">⟲</button>
+      <button class="btn btn-icon" id="btnRotateR" title="Rotate Board Right (E)">⟳</button>
+      <button class="btn btn-icon" id="btnUndo" title="Undo Last Action (Z)">Undo</button>
+      <button class="btn btn-icon" id="btnRules" title="Field Manual">Rules</button>
+      <button class="btn btn-icon" id="btnMute" title="Toggle Sound">SFX</button>
+      <button class="btn btn-icon" id="btnMenu" title="New Match / Modes">Menu</button>
+      <a class="btn btn-icon arcade-return-link" href="../../" title="Return to QQDBROWN Arcade">◀ Arcade</a>
+    </div>
+  </header>
+
+  <!-- Tactical Trial Objective Strip -->
+  <div class="trial-strip hidden" id="trialStrip">
+    <span class="trial-tag" id="trialTag">Trial I</span>
+    <span class="trial-obj" id="trialObj"></span>
+    <span class="trial-hint" id="trialHint"></span>
+  </div>
+
+  <!-- Bottom-Left Piece & Terrain Inspector Plate -->
+  <aside class="inspector-plate" id="inspectorPlate">
+    <div class="inspector-header">
+      <span class="inspector-title" id="inspTitle">Select a Figure</span>
+      <span class="inspector-role" id="inspRole">Tabletop</span>
+    </div>
+    <div class="stat-row" id="inspStats" style="display:none;"></div>
+    <div class="inspector-trait" id="inspBody">
+      Click any ready figure on your side to inspect its stride, attack range, and faction oath. Right-drag to pan; Q / E to rotate the board.
+    </div>
+    <div class="inspector-oath" id="inspOath" style="display:none;"></div>
+    <div class="inspector-terrain" id="inspTerrain">
+      <span id="inspTerrainName">Terrain: —</span>
+      <span id="inspTerrainElev">Elev —</span>
+    </div>
+  </aside>
+
+  <!-- Bottom-Right Command Dock -->
+  <div class="command-dock">
+    <div class="chronicle-box collapsed" id="chronicleBox"></div>
+    <div class="command-actions">
+      <button class="btn" id="btnLog">Log</button>
+      <button class="btn btn-pine" id="btnSkipSidestep" style="display:none;">Finish Step</button>
+      <button class="btn" id="btnRetryTrial" style="display:none;">Retry Trial</button>
+      <button class="btn btn-seal" id="btnEndTurn">End Turn</button>
+    </div>
+  </div>
+
+  <!-- Title & Match Setup Folio -->
+  <div class="modal-backdrop" id="setupModal">
+    <div class="folio-modal">
+      <div class="folio-left">
+        <div>
+          <div class="crest-title">CAIRN &amp; CROWN</div>
+          <div class="crest-sub">Isometric Tabletop Tactics of Stone, Steel &amp; Banner</div>
+          <div class="mode-list" id="modeList">
+            <button class="mode-btn active" data-mode="ai">
+              <span class="mode-btn-title">Vs. Automaton (AI)</span>
+              <span class="mode-btn-desc">Duel a tactical AI across 4 boards &amp; 3 tiers.</span>
+            </button>
+            <button class="mode-btn" data-mode="otb">
+              <span class="mode-btn-title">Over the Board</span>
+              <span class="mode-btn-desc">Local 2-player pass &amp; play on one screen.</span>
+            </button>
+            <button class="mode-btn" data-mode="trial">
+              <span class="mode-btn-title">Tactical Trials</span>
+              <span class="mode-btn-desc">Handcrafted 1-turn puzzles to master the laws.</span>
+            </button>
+            <button class="mode-btn" data-mode="spectator">
+              <span class="mode-btn-title">Chronicle Match (AI vs AI)</span>
+              <span class="mode-btn-desc">Watch any two fantasy warbands clash live.</span>
+            </button>
+          </div>
+        </div>
+        <div style="font-size:13px; color:var(--ink-muted); border-top:1px solid var(--ink-faint); padding-top:10px;">
+          <strong>2 Orders per turn.</strong> Slay the enemy Sovereign or claim <strong>5 Cairn Seals</strong> to win. Zero dice—every blow is deterministic.
+        </div>
+      </div>
+
+      <div class="folio-right">
+        <!-- Standard Match Config (AI / OTB / Spectator) -->
+        <div id="standardConfig">
+          <div>
+            <span class="section-label" id="p1PickerLabel">South Warband (You)</span>
+            <div class="faction-grid" id="p1FactionGrid"></div>
+            <div class="faction-detail-box" id="p1FactionDetail"></div>
+          </div>
+
+          <div style="margin-top:14px;">
+            <span class="section-label" id="p2PickerLabel">North Warband (Opponent)</span>
+            <div class="faction-grid" id="p2FactionGrid"></div>
+            <div class="faction-detail-box" id="p2FactionDetail"></div>
+          </div>
+
+          <div style="margin-top:14px;">
+            <span class="section-label">Battlefield Board</span>
+            <div class="map-grid" id="mapGrid"></div>
+          </div>
+
+          <div id="difficultyBlock" style="margin-top:14px;">
+            <span class="section-label">Automaton Strength</span>
+            <div class="diff-row" id="diffRow">
+              <button class="choice-card" data-diff="squire"><strong>Squire</strong><span>For learning</span></button>
+              <button class="choice-card selected" data-diff="captain"><strong>Captain</strong><span>Sharp tactics</span></button>
+              <button class="choice-card" data-diff="grandmaster"><strong>Grandmaster</strong><span>2-Order lookahead</span></button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tactical Trials Config -->
+        <div id="trialConfig" style="display:none;">
+          <span class="section-label">Choose a Tactical Trial</span>
+          <div class="map-grid" id="trialGrid" style="grid-template-columns:1fr;"></div>
+        </div>
+
+        <div class="folio-footer">
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <a class="btn arcade-return-link" href="../../" title="Return to QQDBROWN Arcade">◀ Arcade</a>
+            <button class="btn" id="btnOpenRulesFromMenu">Read Field Manual</button>
+          </div>
+          <div style="display:flex; gap:8px;">
+            <button class="btn" id="btnResumeMatch" style="display:none;">Resume</button>
+            <button class="btn btn-seal" id="btnStartMatch">Set the Board</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Field Manual (Rules Modal) -->
+  <div class="modal-backdrop hidden" id="rulesModal">
+    <div class="compact-modal">
+      <h2>Field Manual</h2>
+      <p><strong>Cairn &amp; Crown</strong> is a deterministic tactics game: no random misses, no hidden rolls. Every collision, elevation bonus, and lethal strike is forecast before you commit.</p>
+      <div class="rules-grid">
+        <div class="rule-box">
+          <h4>Two Paths to Victory</h4>
+          <p><strong>Crown:</strong> Slay the enemy Sovereign (marked with a golden crown).<br/><strong>Cairns:</strong> Claim Sacred Cairns by standing on them. Each Cairn you hold at the start of your turn yields +1 Seal. First to <strong>5 Seals</strong> wins.</p>
+        </div>
+        <div class="rule-box">
+          <h4>2 Orders Per Turn</h4>
+          <p>Spend <strong>1 Order</strong> to activate a ready figure: it may <strong>Move</strong> and <strong>Act</strong> (Attack or Raise) in either order. On Turn 1, South receives 1 Order to balance opening tempo.</p>
+        </div>
+        <div class="rule-box">
+          <h4>High Ground &amp; Flank</h4>
+          <p><strong>High Ground:</strong> Attacking from higher elevation deals <strong>+1 DMG</strong> (and grants ranged units +1 Range).<br/><strong>Flank:</strong> Melee strikes against a foe adjacent to another ally deal <strong>+1 DMG</strong>.</p>
+        </div>
+        <div class="rule-box">
+          <h4>Shove, Crunch &amp; Drown</h4>
+          <p>Shoving a foe into a <strong>Pillar, Cliff, or another Unit</strong> deals <strong>+1 Crunch DMG</strong> (to both if unit-into-unit). Shoving a foe into <strong>Deep Water</strong> deals <strong>+2 Drown DMG</strong>.</p>
+        </div>
+      </div>
+      <p style="font-size:13.5px; color:var(--ink-muted);">
+        <strong>Controls:</strong> Left-click to select, move, or strike · Right-drag to pan · Scroll to zoom · <code>Q</code>/<code>E</code> rotate board · <code>Z</code> undo · <code>Space</code> end turn.
+      </p>
+      <div class="modal-actions">
+        <button class="btn btn-seal" id="btnCloseRules">Understood</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Over-the-Board Handoff Curtain -->
+  <div class="modal-backdrop hidden" id="handoffModal">
+    <div class="compact-modal" style="text-align:center; width:420px;">
+      <span class="section-label">Over the Board · Turn Handoff</span>
+      <h2 id="handoffTitle">South's Turn</h2>
+      <p id="handoffSub">Pass control to the next commander.</p>
+      <div class="modal-actions" style="justify-content:center;">
+        <button class="btn btn-seal" id="btnHandoffReady">Take Command</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Victory / Trial Result Modal -->
+  <div class="modal-backdrop hidden" id="victoryModal">
+    <div class="compact-modal" style="text-align:center; width:460px;">
+      <span class="section-label" id="victoryKicker">Match Concluded</span>
+      <h2 id="victoryTitle">Victory!</h2>
+      <p id="victoryDesc"></p>
+      <div class="modal-actions" style="justify-content:center; flex-wrap:wrap;">
+        <button class="btn" id="btnVicUndo" style="display:none;">Undo</button>
+        <button class="btn" id="btnVicMenu">Change Mode</button>
+        <a class="btn arcade-return-link" href="../../" title="Return to QQDBROWN Arcade">◀ Arcade</a>
+        <button class="btn btn-seal" id="btnVicRematch">Play Again</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modular Scripts (work both via http://localhost and direct file:// open) -->
+  <script src="js/data.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/engine.js"></script>
+  <script src="js/ai.js"></script>
+  <script src="js/renderer.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>

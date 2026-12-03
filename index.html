@@ -6,8 +6,8 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="theme-color" content="#080a10" />
-  <title>QQDBROWN ARCADE — Moe Platoon, Kurogane // Zero &amp; Vespera</title>
-  <meta name="description" content="QQDBROWN ARCADE — Zero-build WebGL 3D multi-game arcade featuring Moe Platoon, Kurogane // Zero, and Vespera." />
+  <title>QQDBROWN ARCADE — Moe Platoon, Kurogane // Zero, Vespera &amp; Cairn &amp; Crown</title>
+  <meta name="description" content="QQDBROWN ARCADE — Zero-build WebGL & Canvas multi-game arcade featuring Moe Platoon, Kurogane // Zero, Vespera, and Cairn & Crown." />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Orbitron:wght@700;800;900&family=Silkscreen:wght@400;700&display=swap" rel="stylesheet" />
@@ -41,7 +41,7 @@
           <h1 class="brand-title">QQDBROWN ARCADE</h1>
           <div class="brand-sub">
             <span class="status-led" aria-hidden="true"></span>
-            <span>3 CABINETS ONLINE // DESKTOP + MOBILE TOUCH</span>
+            <span>4 CABINETS ONLINE // DESKTOP + MOBILE TOUCH</span>
           </div>
         </div>
       </div>
@@ -287,14 +287,75 @@
           </div>
         </div>
       </article>
+
+      <!-- ================================================================
+           CABINET 04 — CAIRN & CROWN (Sunlit Vellum & Woodblock Tactics)
+           ================================================================ -->
+      <article class="cabinet cab-cairn" data-cab="cairn" data-href="./games/cairn-and-crown/" tabindex="0" aria-label="Cabinet 04: Cairn and Crown">
+        <div class="cab-marquee">
+          <div class="cab-marquee-top">
+            <span class="cab-id">CAB-04 // HIGH TABLE</span>
+            <span class="cab-genre">ISOMETRIC TABLETOP TACTICS</span>
+          </div>
+          <div class="cab-title-row">
+            <h2 class="cab-title">CAIRN &amp; CROWN</h2>
+            <span class="cab-edition">ZERO DICE</span>
+          </div>
+        </div>
+
+        <div class="cab-bezel">
+          <div class="cab-screen" data-reel="0">
+            <img
+              class="screen-shot shot-primary"
+              src="./assets/cairn-and-crown-trial.jpg"
+              alt="Cairn and Crown sunlit vellum isometric fantasy tactics board showing Dwarven Kiln-Hammers facing the Red Tusk Warchief"
+              loading="eager"
+            />
+            <div class="screen-scanlines" aria-hidden="true"></div>
+            <div class="screen-hud-top">
+              <span class="screen-badge" id="cairn-shot-badge">LIVE // TABLETOP BOARD</span>
+              <span class="screen-save-badge" id="cairn-meta-badge">VS AI · 2P · TRIALS</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="cab-body">
+          <p class="cab-desc">
+            Deterministic fantasy grid tactics across 4 boards and 5 warbands. Spend 2 Orders per turn to shove, flank, seize high ground, and claim 5 Cairn Seals or slay the enemy Sovereign.
+          </p>
+
+          <ul class="cab-specs" aria-label="Cairn and Crown Highlights">
+            <li>VS AI · 2P PASS &amp; PLAY</li>
+            <li>TACTICAL TRIALS</li>
+            <li>SHOVE · HIGH GROUND</li>
+          </ul>
+
+          <div class="cab-controls">
+            <span><kbd>CLICK</kbd> Act</span>
+            <span><kbd>R-DRAG</kbd> Pan</span>
+            <span><kbd>Q</kbd>/<kbd>E</kbd> Rotate</span>
+            <span><kbd>SPACE</kbd> End Turn</span>
+          </div>
+
+          <div class="cab-actions">
+            <a class="play-btn play-btn-cairn" href="./games/cairn-and-crown/" data-launch-cab="cairn">
+              <svg class="play-ico" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+                <polygon points="3,2 14,8 3,14" fill="currentColor" />
+              </svg>
+              <span>SET BOARD // PLAY</span>
+              <kbd class="btn-key">4</kbd>
+            </a>
+          </div>
+        </div>
+      </article>
     </main>
 
     <!-- BOTTOM FLOOR CONTROL DECK -->
     <footer class="deck-bar">
       <div class="deck-hints">
-        <span><kbd>◀</kbd><kbd>▶</kbd> / <kbd>A</kbd><kbd>D</kbd> SWITCH CABINET</span>
+        <span><kbd>◀</kbd><kbd>▶</kbd><kbd>▲</kbd><kbd>▼</kbd> SWITCH CABINET</span>
         <span><kbd>ENTER</kbd> LAUNCH SELECTED</span>
-        <span><kbd>1</kbd> / <kbd>2</kbd> / <kbd>3</kbd> QUICK BOOT</span>
+        <span><kbd>1</kbd>–<kbd>4</kbd> QUICK BOOT</span>
         <span><kbd>V</kbd> SWAP SCREEN</span>
       </div>
       <div class="deck-meta">

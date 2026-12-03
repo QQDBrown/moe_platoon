@@ -35,6 +35,12 @@
   --vespera-bone: #e8e1d3;
   --vespera-glow: rgba(120, 172, 201, 0.30);
 
+  /* Cabinet 04 — Cairn & Crown */
+  --cairn-pine: #5ab885;
+  --cairn-vermilion: #d9583f;
+  --cairn-vellum: #efe6d2;
+  --cairn-glow: rgba(90, 184, 133, 0.28);
+
   --font-display: 'Orbitron', sans-serif;
   --font-pixel: 'Silkscreen', monospace;
   --font-body: 'Chakra Petch', sans-serif;
@@ -166,6 +172,10 @@ body[data-active-cab="vespera"] .marquee-bar {
   border-top-color: var(--vespera-sky);
 }
 
+body[data-active-cab="cairn"] .marquee-bar {
+  border-top-color: var(--cairn-pine);
+}
+
 .brand-lockup {
   display: flex;
   align-items: center;
@@ -201,6 +211,12 @@ body[data-active-cab="vespera"] .brand-emblem {
   color: var(--vespera-sky);
   border-color: rgba(120, 172, 201, 0.44);
   box-shadow: 0 0 16px rgba(120, 172, 201, 0.22);
+}
+
+body[data-active-cab="cairn"] .brand-emblem {
+  color: var(--cairn-pine);
+  border-color: rgba(90, 184, 133, 0.46);
+  box-shadow: 0 0 16px rgba(90, 184, 133, 0.22);
 }
 
 .brand-title {
@@ -311,13 +327,13 @@ kbd {
 }
 
 /* ==========================================================================
-   MULTI-CABINET ARCADE STAGE GRID (3-Up on Desktop, 2-Up Tablet, 1-Up Phone)
+   MULTI-CABINET ARCADE STAGE GRID (2x2 Balanced Desktop Floor, 1-Up Phone)
    ========================================================================== */
 .cabinet-stage {
   flex: 1;
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: clamp(12px, 1.5vw, 20px);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(14px, 1.8vw, 22px);
   align-items: stretch;
 }
 
@@ -358,6 +374,10 @@ kbd {
   background: linear-gradient(180deg, rgba(120, 172, 201, 0.09) 0%, transparent 45%);
 }
 
+.cab-cairn::before {
+  background: linear-gradient(180deg, rgba(90, 184, 133, 0.09) 0%, transparent 45%);
+}
+
 .cabinet.is-selected,
 .cabinet:hover {
   transform: translateY(-4px);
@@ -396,6 +416,15 @@ kbd {
     0 0 32px rgba(120, 172, 201, 0.25);
 }
 
+.cab-cairn.is-selected,
+.cab-cairn:hover,
+.cab-cairn:focus-visible {
+  border-color: var(--cairn-pine);
+  box-shadow:
+    0 18px 44px rgba(0, 0, 0, 0.65),
+    0 0 32px rgba(90, 184, 133, 0.26);
+}
+
 /* ==========================================================================
    CABINET ILLUMINATED MARQUEE TOP STRIP
    ========================================================================== */
@@ -424,6 +453,12 @@ kbd {
   border-bottom-color: rgba(120, 172, 201, 0.38);
 }
 
+.cab-cairn .cab-marquee {
+  background:
+    linear-gradient(90deg, rgba(46, 90, 68, 0.36) 0%, rgba(28, 22, 17, 0.68) 55%, rgba(180, 62, 39, 0.28) 100%);
+  border-bottom-color: rgba(90, 184, 133, 0.4);
+}
+
 .cab-marquee-top {
   display: flex;
   align-items: center;
@@ -445,6 +480,10 @@ kbd {
 
 .cab-vespera .cab-id {
   color: var(--vespera-sky);
+}
+
+.cab-cairn .cab-id {
+  color: var(--cairn-pine);
 }
 
 .cab-genre {
@@ -483,6 +522,11 @@ kbd {
   text-shadow: 0 0 18px rgba(120, 172, 201, 0.45), 2px 2px 0 rgba(12, 16, 26, 0.9);
 }
 
+.cab-cairn .cab-title {
+  color: var(--cairn-vellum);
+  text-shadow: 2px 2px 0 #1f1711, 0 0 18px rgba(90, 184, 133, 0.32);
+}
+
 .cab-edition {
   font-family: var(--font-pixel);
   font-size: 9px;
@@ -504,6 +548,11 @@ kbd {
 .cab-vespera .cab-edition {
   color: var(--vespera-gold);
   background: rgba(8, 12, 22, 0.8);
+}
+
+.cab-cairn .cab-edition {
+  color: #f08a73;
+  background: rgba(30, 20, 16, 0.84);
 }
 
 /* ==========================================================================
@@ -536,6 +585,11 @@ kbd {
 .cab-vespera.is-selected .cab-screen,
 .cab-vespera:hover .cab-screen {
   border-color: rgba(120, 172, 201, 0.62);
+}
+
+.cab-cairn.is-selected .cab-screen,
+.cab-cairn:hover .cab-screen {
+  border-color: rgba(90, 184, 133, 0.64);
 }
 
 .screen-shot {
@@ -622,6 +676,11 @@ kbd {
 .cab-vespera .screen-save-badge {
   border-color: rgba(230, 190, 120, 0.55);
   color: var(--vespera-gold);
+}
+
+.cab-cairn .screen-save-badge {
+  border-color: rgba(90, 184, 133, 0.6);
+  color: var(--cairn-pine);
 }
 
 .screen-hud-bottom {
@@ -729,6 +788,10 @@ kbd {
   border-left: 3px solid var(--vespera-sky);
 }
 
+.cab-cairn .cab-specs li {
+  border-left: 3px solid var(--cairn-pine);
+}
+
 .cab-controls {
   display: flex;
   flex-wrap: wrap;
@@ -827,6 +890,23 @@ kbd {
   border-color: rgba(9, 13, 20, 0.48);
 }
 
+.play-btn-cairn {
+  background: linear-gradient(135deg, #5ab885 0%, #3a845e 100%);
+  color: #0d1611;
+  border: 2px solid #d9f3e4;
+  box-shadow: 0 6px 20px rgba(90, 184, 133, 0.26);
+}
+
+.play-btn-cairn:hover {
+  box-shadow: 0 8px 28px rgba(90, 184, 133, 0.46);
+}
+
+.play-btn-cairn .btn-key {
+  background: rgba(13, 22, 17, 0.22);
+  color: #0d1611;
+  border-color: rgba(13, 22, 17, 0.48);
+}
+
 /* ==========================================================================
    BOTTOM CONTROL DECK FOOTER
    ========================================================================== */
@@ -887,14 +967,7 @@ kbd {
 /* ==========================================================================
    RESPONSIVE BREAKPOINTS
    ========================================================================== */
-@media (max-width: 1120px) {
-  .cabinet-stage {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 16px;
-  }
-}
-
-@media (max-width: 760px) {
+@media (max-width: 860px) {
   .cabinet-stage {
     grid-template-columns: 1fr;
     gap: 18px;
